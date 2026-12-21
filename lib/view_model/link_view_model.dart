@@ -35,7 +35,10 @@ class LinkViewModel {
   bool get isQuickActionLink =>
       currentLink?.scheme == 'cakewallet' && currentLink?.host == 'quickaction';
 
+  bool get isMarketWidgetLink => currentLink?.scheme == 'cakewallet' && currentLink?.host == 'market';
+
   String? getRouteToGo() {
+    if (isMarketWidgetLink) return Routes.widgetMarket;
     if (isWalletConnectLink) {
       if (!isWalletConnectCompatibleChain(appStore.wallet!.type)) {
         _errorToast(S.current.switchToWCCompatibleWallet(walletConnectCompatibleChainsLabel()));
@@ -80,6 +83,7 @@ class LinkViewModel {
   }
 
   dynamic getRouteArgs() {
+    if (isMarketWidgetLink) return currentLink?.queryParameters['asset'];
     if (isWalletConnectLink) {
       return currentLink;
     }
@@ -151,7 +155,7 @@ class LinkViewModel {
 
       // Prevent navigating to the same route again and clear the link so a later auth
       // event cannot refire it.
-      if (appStore.currentRouteName == route) {
+      if (appStore.currentRouteName == route && !isMarketWidgetLink) {
         currentLink = null;
         return;
       }

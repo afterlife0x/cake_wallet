@@ -1,4 +1,11 @@
 dependencies:
+  guardian_transfer:
+    path: packages/guardian_transfer
+  cake_multisig:
+    path: packages/cake_multisig
+  bip39: ^1.0.6
+  cake_recovery_engine:
+    path: packages/cake_recovery_engine
   flutter:
     sdk: flutter
   flutter_localizations:

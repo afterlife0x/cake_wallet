@@ -1,0 +1,33 @@
+name: cake_multisig
+description: Threshold (FROST) Monero multisig for Cake Wallet and Cupcake. See docs/multisig.md.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  monero_multisig:
+    path: ../monero_multisig
+  flutter:
+    sdk: flutter
+  # The in-person transport between members' phones.
+  cake_nearby:
+    path: ../cake_nearby
+
+dev_dependencies:
+  flutter_rust_bridge: 2.11.1
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.cakewallet.cake_multisig
+        pluginClass: CakeMultisigPlugin
+      ios:
+        # The Rust library through FFI, plus a small Swift plugin that keeps
+        # the storage wrapping key in the Secure Enclave.
+        ffiPlugin: true
+        pluginClass: CakeMultisigPlugin

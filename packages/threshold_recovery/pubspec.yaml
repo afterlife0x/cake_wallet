@@ -1,0 +1,9 @@
+name: threshold_recovery
+description: Offline threshold sharing and verified recovery of 32-byte secrets.
+version: 0.1.0-dev.1
+repository: https://github.com/afterlife0x/threshold_recovery
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  crypto: ^3.0.2

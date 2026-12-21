@@ -145,6 +145,12 @@ abstract class WalletCreationVMBase with Store {
       credentials.walletInfo!.address = wallet.walletAddresses.address;
       await credentials.walletInfo!.save();
       await wallet.save();
+      try {
+        await afterWalletCreated(wallet);
+      } catch (_) {
+        await walletCreationService.discardUnactivatedRestore(wallet);
+        throw StateError(S.current.guardian_error_archive_not_saved);
+      }
       await _appStore.changeCurrentWallet(wallet);
       _appStore.authenticationStore.allowedCreate();
       state = ExecutedSuccessfullyState();
@@ -158,6 +164,10 @@ abstract class WalletCreationVMBase with Store {
       state = FailureState(message);
     }
   }
+
+  /// Hook for wallet creation flows that must persist additional recovery
+  /// material after the wallet has been fully created and saved.
+  Future<void> afterWalletCreated(WalletBase wallet) async {}
 
   /// A failed [process] can leave the WalletInfo row that the wallet's `init()` saved
   /// without any wallet file on disk, so the wallet shows up in the list but can never be

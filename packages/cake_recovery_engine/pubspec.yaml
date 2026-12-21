@@ -1,0 +1,11 @@
+name: cake_recovery_engine
+description: Offline threshold recovery of 32-byte wallet secrets.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  threshold_recovery:
+    path: ../threshold_recovery
+dev_dependencies:
+  crypto: ^3.0.2

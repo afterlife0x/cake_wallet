@@ -258,6 +258,8 @@ import 'package:cake_wallet/view_model/wallet_address_list/wallet_address_list_v
 import 'package:cake_wallet/view_model/wallet_groups_display_view_model.dart';
 import 'package:cake_wallet/view_model/wallet_hardware_restore_view_model.dart';
 import 'package:cake_wallet/view_model/wallet_keys_view_model.dart';
+import 'package:cake_wallet/view_model/guardian_backup_view_model.dart';
+import 'package:cake_wallet/src/screens/guardian_recovery/guardian_recovery_page.dart';
 import 'package:cake_wallet/view_model/wallet_list/wallet_edit_view_model.dart';
 import 'package:cake_wallet/view_model/wallet_list/wallet_list_view_model.dart';
 import 'package:cake_wallet/view_model/wallet_new_vm.dart';
@@ -1004,6 +1006,12 @@ Future<void> setup({
 
   getIt.registerFactory(() => WalletKeysPage(getIt.get<WalletKeysViewModel>()));
 
+  getIt.registerFactoryParam<GuardianBackupViewModel, bool, void>((restore, _) =>
+      GuardianBackupViewModel(wallet: restore ? null : getIt.get<WalletKeysViewModel>()));
+
+  getIt.registerFactoryParam<GuardianRecoveryPage, bool, void>((restore, _) =>
+      GuardianRecoveryPage(getIt.get<GuardianBackupViewModel>(param1: restore)));
+
   getIt.registerFactory(() => ShowKeysDisclaimerPage(
       authService: getIt.get<AuthService>(), settingsStore: getIt.get<SettingsStore>()));
 
@@ -1377,7 +1385,10 @@ Future<void> setup({
     );
   });
 
-  getIt.registerFactory<PreSeedPage>(() => PreSeedPage(getIt.get<AppStore>().wallet!));
+  getIt.registerFactory<PreSeedPage>(() => PreSeedPage(
+    getIt.get<AppStore>().wallet!,
+    walletKeysViewModel: getIt.get<WalletKeysViewModel>(),
+  ));
 
   getIt.registerFactoryParam<TradeDetailsViewModel, Trade, void>(
       (trade, _) => TradeDetailsViewModel(tradeForDetails: trade, appStore: getIt.get<AppStore>()));

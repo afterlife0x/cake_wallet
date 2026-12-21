@@ -234,3 +234,16 @@ scripts/reown_flutter
 android/.kotlin
 scripts/.cache
 pubspec.lock
+
+# Local reference build products
+/ios/.cocoapods-cache/
+/ios/build/
+/.dependency-cache/
+/.env.local
+/.cache/
+**/rust/target/
+**/.dart_tool/
+**/__pycache__/
+**/*.mobileprovision
+**/*.p12
+**/*.xcuserstate

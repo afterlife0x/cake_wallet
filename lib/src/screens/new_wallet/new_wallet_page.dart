@@ -94,6 +94,7 @@ class _WalletNameFormState extends State<WalletNameForm> {
 
   static const aspectRatioImage = 1.5;
   bool _formProcessing = false;
+  bool _useGuardians = false;
 
   final GlobalKey<FormState> _formKey;
   final GlobalKey<SeedLanguageSelectorState> _languageSelectorKey;
@@ -107,6 +108,17 @@ class _WalletNameFormState extends State<WalletNameForm> {
   void initState() {
     _stateReaction ??= reaction((_) => _walletNewVM.state, (ExecutionState state) async {
       if (state is ExecutedSuccessfullyState) {
+        if (!mounted) return;
+        if (_useGuardians &&
+            _walletNewVM.type == WalletType.monero &&
+            !_walletNewVM.useTestnet) {
+          final completed = await Navigator.of(context).pushNamed<bool>(Routes.guardianBackup);
+          if (!mounted) return;
+          if (completed == true) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            return;
+          }
+        }
         if (widget.isChildWallet) {
           Navigator.of(navigatorKey.currentContext ?? context)
               .pushNamed(Routes.walletGroupExistingSeedDescriptionPage);
@@ -309,6 +321,21 @@ class _WalletNameFormState extends State<WalletNameForm> {
         bottomSectionPadding: EdgeInsets.all(24),
         bottomSection: Column(
           children: [
+            Observer(builder: (context) {
+              if (_walletNewVM.type != WalletType.monero || _walletNewVM.useTestnet) {
+                return const SizedBox.shrink();
+              }
+              return SwitchListTile.adaptive(
+                key: const ValueKey('create_wallet_guardians_switch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(S.of(context).guardians),
+                subtitle: Text(S.of(context).guardian_new_wallet_hint),
+                value: _useGuardians,
+                onChanged: _formProcessing
+                    ? null
+                    : (enabled) => setState(() => _useGuardians = enabled),
+              );
+            }),
             PrimaryButton(
               key: ValueKey('new_wallet_page_advanced_settings_button_key'),
               onPressed: () {

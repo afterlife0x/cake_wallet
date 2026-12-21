@@ -1,0 +1,37 @@
+group = 'com.cakewallet.cake_multisig'
+version = '0.1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.cakewallet.cake_multisig'
+    compileSdk 36
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    ndkVersion "28.2.13676358"
+    sourceSets.main.jniLibs.srcDir layout.buildDirectory.dir('generated/multisig').get().asFile
+}
+
+def sdkRoot = file('../../monero_multisig')
+def libraries = layout.buildDirectory.dir('generated/multisig')
+def buildBridge = tasks.register('buildMultisigBridge', Exec) {
+    inputs.files(fileTree(new File(sdkRoot, 'rust')) {
+        include 'src/**', 'ffi/src/**', 'Cargo.*', 'ffi/Cargo.*', 'rust-toolchain*'
+    })
+    inputs.files(new File(sdkRoot, 'tool/build-android.sh'), 'src/main/cpp/keystore.c', 'build-native.sh')
+    inputs.property('ndkVersion', android.ndkVersion)
+    outputs.dir(libraries)
+    doFirst {
+        environment 'ANDROID_NDK_HOME', android.ndkDirectory.absolutePath
+        environment 'CARGO_TARGET_DIR', layout.buildDirectory.dir('cargo').get().asFile.absolutePath
+        commandLine 'bash', file('build-native.sh'), sdkRoot, libraries.get().asFile
+    }
+}
+tasks.named('preBuild').configure { dependsOn buildBridge }

@@ -1,3 +1,4 @@
+import 'package:cake_wallet/reactions/market_widget_sync.dart';
 import "package:cake_wallet/new-ui/model/charts/price_data.dart";
 import "package:cw_core/crypto_currency.dart";
 import "package:cw_core/db/sqlite.dart";
@@ -25,9 +26,11 @@ class ChartsAsset {
 
   Future<void> insert() async {
     await db!.insert(tableName, toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+    MarketWidgetSync.assetsChanged();
   }
 
   Future<void> remove() async {
     await db!.delete(tableName, where: "asset = ?", whereArgs: [asset.apiString]);
+    MarketWidgetSync.assetsChanged();
   }
 }

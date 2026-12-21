@@ -1,3 +1,12 @@
+import 'package:cake_recovery_engine/cake_recovery_engine.dart';
+import 'dart:io';
+import 'package:cw_core/pathForWallet.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_archive.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_roster.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_support.dart' as guardian_support;
+import 'package:cake_wallet/core/guardian_recovery/guardian_wallet_access.dart';
+import 'package:cake_wallet/store/settings_store.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_keys.dart';
 import 'package:cake_wallet/bitcoin/bitcoin.dart';
 import 'package:cake_wallet/generated/i18n.dart';
 import 'package:cake_wallet/monero/monero.dart';
@@ -21,7 +30,7 @@ part 'wallet_keys_view_model.g.dart';
 
 class WalletKeysViewModel = WalletKeysViewModelBase with _$WalletKeysViewModel;
 
-abstract class WalletKeysViewModelBase with Store {
+abstract class WalletKeysViewModelBase with Store implements GuardianWalletAccess {
   WalletKeysViewModelBase(this._appStore)
       : _wallet = _appStore.wallet!,
         _walletName = _appStore.wallet!.type.name,
@@ -79,6 +88,85 @@ abstract class WalletKeysViewModelBase with Store {
       case HardwareWalletType.keystone:
         return 'Keystone';
     }
+  }
+
+  bool get supportsGuardians => guardian_support.supportsGuardians(_wallet);
+
+  @override
+  Future<List<CakeShare>> createGuardianShares(int threshold, int count) async {
+    if (!supportsGuardians || _appStore.wallet != _wallet) throw StateError('Unsupported wallet.');
+    final height = _restoreHeight < 0 ? 0 : _restoreHeight;
+    if (_wallet.type == WalletType.zcash) {
+      return GuardianKeys.split(
+          threshold: threshold, count: count, height: height, zcashSeed: seed);
+    }
+    final keys = monero!.getKeys(_wallet);
+    return GuardianKeys.split(
+        threshold: threshold,
+        count: count,
+        height: height,
+        moneroSpend: keys['privateSpendKey'],
+        moneroAddress: keys['primaryAddress']);
+  }
+
+  @override
+  String get guardianWalletName => _wallet.name;
+
+  @override
+  Future<bool> guardianArchiveExists() async {
+    final directory = await pathForWalletDir(name: _wallet.name, type: _wallet.type);
+    return File('$directory/${GuardianArchive.fileName}').exists();
+  }
+
+  Future<GuardianArchive> _guardianArchive() async {
+    final directory = await pathForWalletDir(name: _wallet.name, type: _wallet.type);
+    return GuardianArchive(File('$directory/${GuardianArchive.fileName}'),
+        password: _wallet.password, directPassword: SettingsStoreBase.walletPasswordDirectInput);
+  }
+
+  @override
+  Future<GuardianRoster?> readGuardianArchive() async {
+    final archive = await _guardianArchive();
+    final data = await archive.read();
+    if (data == null) return null;
+    final imported = <CakeShare>[];
+    var transferred = false;
+    try {
+      // Name-only data has no cryptographic link to a wallet.
+      if (data.shares.isEmpty) return null;
+      for (final bytes in data.shares) {
+        imported.add(CakeShare.fromBytes(bytes));
+      }
+      final identity = await GuardianKeys.recover(imported,
+          includeMoneroKeys: false,
+          includeZcashSeed: false,
+          expectedZcashSeed: _wallet.type == WalletType.zcash ? seed : null);
+      if (_appStore.wallet != _wallet) throw StateError('Wallet changed.');
+      final matches = _wallet.type == WalletType.monero
+          ? identity.address == monero!.getKeys(_wallet)['primaryAddress']
+          : _wallet.type == WalletType.zcash && passphrase.isEmpty;
+      if (!matches || _appStore.wallet != _wallet) {
+        throw const FormatException('Guardian backup belongs to another wallet.');
+      }
+      if (await archive.needsMigration()) {
+        await archive.write(data);
+        // <wallets>/<type>/<wallet>/guardians.enc
+        await GuardianArchive.retireLegacyKeyIfUnused(archive.file.parent.parent.parent);
+      }
+      transferred = true;
+      return data;
+    } finally {
+      if (!transferred) data.dispose();
+      for (final share in imported) {
+        share.dispose();
+      }
+    }
+  }
+
+  @override
+  Future<void> writeGuardianArchive(GuardianRoster data) async {
+    if (_appStore.wallet != _wallet) throw StateError('Wallet changed.');
+    await (await _guardianArchive()).write(data);
   }
 
   bool get isBitcoin => _wallet.type == WalletType.bitcoin;
@@ -340,7 +428,8 @@ abstract class WalletKeysViewModelBase with Store {
       case WalletType.zcash:
         return 'zcash-wallet';
       case WalletType.none:
-        throw BadWalletTypeException('Unexpected wallet type: ${_wallet.type.toString()} for wallet keys', _wallet.type);
+        throw BadWalletTypeException(
+            'Unexpected wallet type: ${_wallet.type.toString()} for wallet keys', _wallet.type);
     }
   }
 

@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cake_recovery_engine/cake_recovery_engine.dart';
 
 import 'package:cake_wallet/view_model/restore/restore_mode.dart';
 import 'package:cw_core/utils/zpub.dart';
@@ -22,7 +25,10 @@ class RestoredWallet {
       this.recipientName,
       this.height,
       this.privateKey,
-      this.accountIndex});
+      this.accountIndex,
+      this.guardianShares,
+      this.guardianThreshold,
+      this.guardianTotal});
 
   final WalletRestoreMode restoreMode;
   final WalletType type;
@@ -41,6 +47,23 @@ class RestoredWallet {
   final int? height;
   final String? privateKey;
   final int? accountIndex;
+
+  /// Serialized guardian shares kept only in memory until the restored wallet
+  /// is created, then moved into that wallet's encrypted guardian archive.
+  final List<Uint8List>? guardianShares;
+  bool get fromGuardians => guardianShares != null;
+
+  void clearGuardianShares() {
+    final shares = guardianShares;
+    if (shares == null) return;
+    for (final bytes in shares) {
+      zeroize(bytes);
+    }
+    shares.clear();
+  }
+
+  final int? guardianThreshold;
+  final int? guardianTotal;
 
   factory RestoredWallet.fromKey(Map<String, dynamic> json) {
     try {

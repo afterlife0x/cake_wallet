@@ -97,6 +97,9 @@ class $BackupService {
 
   // checked with .endsWith - so this should be the last part of the filename
   static const ignoreFiles = [
+    '~_BACKUP_WORK',
+    '~_BACKUP_EXPORTS',
+    '~_BACKUP_TMP',
     "flutter_assets/kernel_blob.bin",
     "flutter_assets/vm_snapshot_data",
     "flutter_assets/isolate_snapshot_data",
@@ -333,10 +336,12 @@ class $BackupService {
     }));
     final backupPasswordKey = generateStoreKeyFor(key: SecretStoreKey.backupPassword);
     final backupPassword = await _secureStorage.read(key: backupPasswordKey);
+    final storedValues = Map.of(await _secureStorage.readAll());
+    storedValues.removeWhere((key, _) => key.startsWith('guardian_roster_v1_'));
     final data = utf8.encode(json.encode({
       'wallets': wallets,
       backupPasswordKey: backupPassword,
-      '_all': await _secureStorage.readAll()
+      '_all': storedValues
     }));
     final encrypted = await _encryptV2(Uint8List.fromList(data), '$keychainSalt$password');
 

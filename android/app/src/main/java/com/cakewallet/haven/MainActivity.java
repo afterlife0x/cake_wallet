@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import io.flutter.embedding.android.FlutterFragmentActivity;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugins.GeneratedPluginRegistrant;
+import com.cakewallet.cake_wallet.GuardianFileImport;
 
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
@@ -22,11 +23,15 @@ import android.provider.Settings;
 import java.security.SecureRandom;
 
 public class MainActivity extends FlutterFragmentActivity {
+    private GuardianFileImport guardianFiles;
     final String UTILS_CHANNEL = "com.cake_wallet/native_utils";
 
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         GeneratedPluginRegistrant.registerWith(flutterEngine);
+
+        // Guardian file import, as on iOS (bounded reads, no cache copy).
+        guardianFiles = new GuardianFileImport(this, flutterEngine.getDartExecutor().getBinaryMessenger());
 
         MethodChannel utilsChannel =
                 new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(),
@@ -80,4 +85,10 @@ public class MainActivity extends FlutterFragmentActivity {
         return pm.isIgnoringBatteryOptimizations(packageName);
     }
 
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (guardianFiles != null && guardianFiles.onActivityResult(requestCode, resultCode, data)) return;
+        super.onActivityResult(requestCode, resultCode, data);
+    }
 }

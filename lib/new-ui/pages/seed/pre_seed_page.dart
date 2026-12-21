@@ -1,4 +1,6 @@
 import "package:cake_wallet/generated/i18n.dart";
+import 'package:cake_wallet/routes.dart';
+import 'package:cake_wallet/view_model/wallet_keys_view_model.dart';
 import "package:cake_wallet/new-ui/pages/seed/open_wallet_after_seed_flow.dart";
 import "package:cake_wallet/new-ui/pages/seed/skip_seed_verification_page.dart";
 import "package:cake_wallet/new-ui/widgets/seed/seed_checkbox_row.dart";
@@ -13,9 +15,10 @@ import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
 
 class PreSeedPage extends StatefulWidget {
-  const PreSeedPage(this.wallet, {super.key});
+  const PreSeedPage(this.wallet, {this.walletKeysViewModel, super.key});
 
   final WalletBase wallet;
+  final WalletKeysViewModel? walletKeysViewModel;
 
   @override
   State<PreSeedPage> createState() => _PreSeedPageState();
@@ -48,6 +51,27 @@ class _PreSeedPageState extends State<PreSeedPage> {
                       ),
                 ),
               ),
+              if (widget.walletKeysViewModel?.supportsGuardians == true)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(S.of(context).guardians),
+                        const SizedBox(height: 8),
+                        Text(S.of(context).guardian_pre_seed_hint),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          key: const ValueKey('new_wallet_configure_guardians_button'),
+                          icon: const Icon(Icons.shield_outlined),
+                          label: Text(S.of(context).guardians),
+                          onPressed: _configureGuardians,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Column(
                 spacing: 12,
                 children: [
@@ -99,6 +123,13 @@ class _PreSeedPageState extends State<PreSeedPage> {
           alignTop: true,
         ),
       );
+
+  Future<void> _configureGuardians() async {
+    // The wallet was just created in this session, as for the seed screen.
+    final completed = await Navigator.of(context).pushNamed<bool>(Routes.guardianBackup);
+    if (!mounted || completed != true) return;
+    openWalletAfterSeedFlow(context, widget.wallet.type);
+  }
 
   void _confirmSkip() {
     Navigator.of(context).push(

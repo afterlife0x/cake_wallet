@@ -1,0 +1,23 @@
+group = 'com.cakewallet.guardian_transfer'
+version = '0.1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.cakewallet.guardian_transfer'
+    compileSdk 36
+    defaultConfig {
+        // The plugin loads on older versions but reports itself unavailable below 31
+        // (KeyProperties.PURPOSE_AGREE_KEY).
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

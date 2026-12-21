@@ -74,7 +74,7 @@ class AuthPagePinCodeStateImpl extends AuthPageState<AuthPage> {
           _pinCodeKey.currentState?.clear();
           dismissFlushBar(_authBar);
           if (context.mounted) {
-            showBar<void>(context, S.of(context).failed_authentication(state.error));
+            showBar<void>(context, S.of(context).failed_authentication(state.error), isError: true);
           }
           widget.onAuthenticationFinished(false, this);
         });
@@ -84,7 +84,7 @@ class AuthPagePinCodeStateImpl extends AuthPageState<AuthPage> {
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           _pinCodeKey.currentState?.clear();
           dismissFlushBar(_authBar);
-          showBar<void>(context, S.of(context).failed_authentication(state.error));
+          showBar<void>(context, S.of(context).failed_authentication(state.error), isError: true);
           widget.onAuthenticationFinished(false, this);
         });
       }

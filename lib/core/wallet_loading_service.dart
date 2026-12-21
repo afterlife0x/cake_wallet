@@ -1,3 +1,5 @@
+import 'package:cake_wallet/core/guardian_recovery/guardian_archive.dart';
+import 'package:cw_core/pathForWallet.dart';
 import 'dart:async';
 
 import 'package:cake_wallet/core/generate_wallet_password.dart';
@@ -41,7 +43,22 @@ class WalletLoadingService {
       // Save the current wallet's password to the new wallet name's key
       await keyService.saveWalletPassword(walletName: newName, password: walletPassword);
 
-      await walletService.rename(name, walletPassword, newName);
+      // The Guardian archive is app data in the wallet directory. Keep it out
+      // of the wallet service rename, which may recreate that directory.
+      final guardians = await GuardianArchive.detach(
+          await pathForWalletDir(name: name, type: type),
+          renamedTo: newName);
+      try {
+        await walletService.rename(name, walletPassword, newName);
+      } catch (_) {
+        if (guardians != null) {
+          await GuardianArchive.attach(guardians, await pathForWalletDir(name: name, type: type));
+        }
+        rethrow;
+      }
+      if (guardians != null) {
+        await GuardianArchive.attach(guardians, await pathForWalletDir(name: newName, type: type));
+      }
       // Delete previous wallet name from keyService to keep only new wallet's name
       // otherwise keeps duplicate (old and new names)
       await keyService.deleteWalletPassword(walletName: name);

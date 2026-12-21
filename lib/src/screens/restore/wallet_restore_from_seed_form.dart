@@ -185,54 +185,56 @@ class WalletRestoreFromSeedFormState extends State<WalletRestoreFromSeedForm> {
                 validator: WalletNameValidator(),
               )),
           Container(height: 20),
-          SeedWidget(
-            key: seedWidgetStateKey,
-            initialSeed: widget.restoredWallet?.mnemonicSeed,
-            language: language,
-            type: widget.type,
-            onSeedChange: onSeedChange,
-            seedTextFieldKey: ValueKey('wallet_restore_from_seed_wallet_seeds_textfield_key'),
-            pasteButtonKey: ValueKey('wallet_restore_from_seed_wallet_seeds_paste_button_key'),
-          ),
-          if ([WalletType.monero, WalletType.wownero].contains(widget.type))
-            GestureDetector(
-              key: ValueKey('wallet_restore_from_seed_seedtype_picker_button_key'),
-              onTap: () async {
-                await showPopUp<void>(
-                  context: context,
-                  builder: (_) => Picker(
-                    items: _getItems(),
-                    selectedAtIndex: isPolyseed
-                        ? 1
-                        : (seedTypeController.value.text.contains("14") &&
-                                    widget.type == WalletType.wownero) ||
-                                isBip39
-                            ? 2
-                            : 0,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    onItemSelected: _changeSeedType,
-                    isSeparated: false,
-                  ),
-                );
-              },
-              child: Container(
-                color: Colors.transparent,
-                padding: EdgeInsets.only(top: 20.0),
-                child: IgnorePointer(
-                  child: BaseTextFormField(
-                    controller: seedTypeController,
-                    enableInteractiveSelection: false,
-                    readOnly: true,
-                    suffixIcon: expandIcon,
-                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+          if (widget.restoredWallet?.fromGuardians != true) ...[
+            SeedWidget(
+              key: seedWidgetStateKey,
+              initialSeed: widget.restoredWallet?.mnemonicSeed,
+              language: language,
+              type: widget.type,
+              onSeedChange: onSeedChange,
+              seedTextFieldKey: ValueKey('wallet_restore_from_seed_wallet_seeds_textfield_key'),
+              pasteButtonKey: ValueKey('wallet_restore_from_seed_wallet_seeds_paste_button_key'),
+            ),
+            if ([WalletType.monero, WalletType.wownero].contains(widget.type))
+              GestureDetector(
+                key: ValueKey('wallet_restore_from_seed_seedtype_picker_button_key'),
+                onTap: () async {
+                  await showPopUp<void>(
+                    context: context,
+                    builder: (_) => Picker(
+                      items: _getItems(),
+                      selectedAtIndex: isPolyseed
+                          ? 1
+                          : (seedTypeController.value.text.contains("14") &&
+                                      widget.type == WalletType.wownero) ||
+                                  isBip39
+                              ? 2
+                              : 0,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      onItemSelected: _changeSeedType,
+                      isSeparated: false,
+                    ),
+                  );
+                },
+                child: Container(
+                  color: Colors.transparent,
+                  padding: EdgeInsets.only(top: 20.0),
+                  child: IgnorePointer(
+                    child: BaseTextFormField(
+                      controller: seedTypeController,
+                      enableInteractiveSelection: false,
+                      readOnly: true,
+                      suffixIcon: expandIcon,
+                      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
                   ),
                 ),
               ),
-            ),
+          ],
           if (widget.displayWalletPassword) ...[
             BaseTextFormField(
               key: ValueKey('password'),
@@ -247,7 +249,7 @@ class WalletRestoreFromSeedFormState extends State<WalletRestoreFromSeedForm> {
               obscureText: true,
             )
           ],
-          if (widget.displayLanguageSelector)
+          if (widget.restoredWallet?.fromGuardians != true && widget.displayLanguageSelector)
             if (!seedTypeController.value.text.contains("14") && widget.displayLanguageSelector)
               GestureDetector(
                 onTap: () async {
@@ -278,7 +280,9 @@ class WalletRestoreFromSeedFormState extends State<WalletRestoreFromSeedForm> {
                   ),
                 ),
               ),
-          if ((!isPolyseed) && widget.displayBlockHeightSelector)
+          if (widget.restoredWallet?.fromGuardians != true &&
+              !isPolyseed &&
+              widget.displayBlockHeightSelector)
             BlockchainHeightWidget(
               focusNode: widget.blockHeightFocusNode,
               key: blockchainHeightKey,

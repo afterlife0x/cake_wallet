@@ -1,3 +1,4 @@
+import 'package:cake_wallet/reactions/market_widget_sync.dart';
 import 'dart:async';
 import 'package:cake_wallet/core/fiat_conversion_service.dart';
 import 'package:cake_wallet/entities/fiat_api_mode.dart';
@@ -17,6 +18,7 @@ Timer? _timer;
 
 Future<void> startFiatRateUpdate(
     AppStore appStore, SettingsStore settingsStore, FiatConversionStore fiatConversionStore) async {
+  MarketWidgetSync.start(settingsStore);
   if (_timer != null) {
     return;
   }

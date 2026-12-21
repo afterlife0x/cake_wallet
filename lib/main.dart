@@ -1,3 +1,5 @@
+import 'package:cake_wallet/core/guardian_recovery/guardian_archive.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_export_staging.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
@@ -6,6 +8,7 @@ import 'package:cake_wallet/anonpay/anonpay_invoice_info.dart';
 import 'package:cake_wallet/app_scroll_behavior.dart';
 import "package:cake_wallet/ci_build_overlay.dart";
 import 'package:cake_wallet/core/auth_service.dart';
+import 'package:cake_wallet/core/backup_workspace.dart';
 import 'package:cake_wallet/core/background_sync.dart';
 import 'package:cake_wallet/core/node_switching_service.dart';
 import 'package:cake_wallet/core/reset_service.dart';
@@ -160,6 +163,12 @@ Future<void> runAppWithZone({Key? topLevelKey}) async {
     }
 
     await initializeAppAtRoot();
+    await BackupWorkspace.cleanInterrupted(await getAppDir());
+    await GuardianArchive.reconcileInterrupted(Directory('${(await getAppDir()).path}/wallets'));
+    // Exported Guardian files left by a process killed during sharing.
+    if (!Platform.isIOS) await GuardianExportStaging.purge();
+    // Also after the last wallet with an archive sealed by the first key is deleted.
+    await GuardianArchive.retireLegacyKeyIfUnused(Directory('${(await getAppDir()).path}/wallets'));
 
     if (kDebugMode) {
       final appDocDir = await getAppDir();

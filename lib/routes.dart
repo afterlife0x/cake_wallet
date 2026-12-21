@@ -1,4 +1,7 @@
 class Routes {
+  static const widgetMarket = '/widget-market';
+  static const guardianBackup = '/guardian_backup';
+  static const guardianRestore = '/guardian_restore';
   static const welcome = '/welcome';
   static const welcomeWallet = '/welcome_create_restore_wallet';
   static const welcomePage = '/welcome_page';

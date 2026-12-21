@@ -1,0 +1,238 @@
+{
+  "@@locale": "en",
+  "scanQrCode": "Scan QR code",
+  "openQrImage": "Open QR image",
+  "pasteFromClipboard": "Paste from clipboard",
+  "compareReplyCodeTitle": "Compare the reply code",
+  "verifyWithContactTitle": "Verify with your contact",
+  "cancel": "Cancel",
+  "codesMatch": "Codes match",
+  "done": "Done",
+  "requestAnotherGuardian": "Request another Guardian",
+  "separateRequestPerGuardian": "Use a separate request for each Guardian.",
+  "showPendingQrAgain": "Show pending QR again",
+  "recoveryRequest": "Recovery request",
+  "couldNotSavePlace": "Could not save your place. You can reopen the message from the next step.",
+  "couldNotDisplayMessage": "Could not display the message. Reopen it to try again.",
+  "qrUnavailable": "QR unavailable. You can still copy this message.",
+  "replyCode": "Reply code",
+  "deliveryCode": "Delivery code",
+  "verificationCode": "Verification code",
+  "keepCupcakeOffline": "To keep Cupcake offline, photograph this QR with a separate phone.",
+  "shareLink": "Share link",
+  "couldNotShareLink": "Could not share the link. Try Copy link.",
+  "copyMessage": "Copy message",
+  "copyLink": "Copy link",
+  "copiedToClipboard": "Copied to clipboard",
+  "couldNotCopy": "Could not copy. Try again.",
+  "openInCupcake": "Open in Cupcake",
+  "couldNotOpenCupcake": "Could not open Cupcake. Check that it is installed.",
+  "shareQrImage": "Share QR image",
+  "couldNotShareQrImage": "Could not share the QR image.",
+  "checkRecoveryRequestError": "Check that this is a recovery request from the original owner and try again.",
+  "couldNotCompleteAction": "Could not complete this action. Check your device passcode and try again.",
+  "verifyRecoveryRequestPrompt": "Compare this code with {name} in person or on a separate trusted call. Return a Guardian only to its original owner: anyone who collects enough Guardians can take the wallet.",
+  "@verifyRecoveryRequestPrompt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "encryptedGuardianForRecovery": "Encrypted Guardian for recovery",
+  "deleteGuardianTitle": "Delete the Guardian for {name}?",
+  "@deleteGuardianTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteGuardianWarning": "The owner may need this copy to recover their wallet. Check with them before deleting it.",
+  "keepGuardian": "Keep Guardian",
+  "deleteFromDevice": "Delete from this device",
+  "custodyReceipt": "Custody receipt",
+  "importedOn": "Imported · {date}",
+  "@importedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "getRecoveryRequestTitle": "Get a recovery request from the owner",
+  "getRecoveryRequestInstructions": "Ask the original owner to choose Request Guardian from Cupcake in Cake Wallet. When they send their recovery request, paste it here or scan their QR. You will compare a code before returning an encrypted copy.",
+  "pasteRecoveryRequest": "Paste recovery request",
+  "scanRecoveryRequest": "Scan recovery request",
+  "savedGuardianInstructions": "Saved on this device. Keep this Guardian until the owner needs it to recover their wallet.",
+  "returnToOwner": "Return to owner",
+  "showCustodyReceipt": "Show custody receipt",
+  "returnGuardian": "Return Guardian",
+  "guardianDetails": "Guardian details",
+  "offlineGuardians": "Offline Guardians",
+  "receiveFromCakeWallet": "Receive from Cake Wallet",
+  "receiveFromCakeWalletInstructions": "Use the invitation or encrypted Guardian the owner sent you.",
+  "setUpGuardian": "Set up a Guardian",
+  "inProgressCount": "In Progress ({count})",
+  "@inProgressCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expiredSetup": "Expired setup",
+  "continueGuardianSetup": "Continue Guardian setup",
+  "pendingSetupDetails": "Reply {code}\nCreated · {created}\nExpires · {expires}",
+  "@pendingSetupDetails": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "created": {
+        "type": "String"
+      },
+      "expires": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredSetupDetails": "Reply {code}\nCreated · {created}\nExpired · {expires}",
+  "@expiredSetupDetails": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "created": {
+        "type": "String"
+      },
+      "expires": {
+        "type": "String"
+      }
+    }
+  },
+  "savedGuardians": "Saved Guardians",
+  "noSavedGuardians": "Guardians you keep for other people will appear here.",
+  "savedGuardianSubtitle": "Imported · {date}\nBackup {id}",
+  "@savedGuardianSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "dateNotRecorded": "Date not recorded",
+  "invitationExpiresDates": "Invitation created · {created} UTC\nInvitation expires · {expires}",
+  "@invitationExpiresDates": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "expires": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationExpiredDates": "Invitation created · {created} UTC\nInvitation expired · {expires}",
+  "@invitationExpiredDates": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "expires": {
+        "type": "String"
+      }
+    }
+  },
+  "errorInvitationExpired": "This invitation has expired. Ask the owner for a new invitation in Cake Wallet.",
+  "errorAlreadyImported": "Already imported. Open this Guardian in Saved Guardians to show its receipt.",
+  "errorWrongDevice": "No matching reply on this device. Open the delivery in the Cupcake that created the reply.",
+  "errorWrongInvitation": "This delivery belongs to a different invitation. Ask for the Guardian encrypted for this reply.",
+  "errorSameBackup": "Cupcake already holds a Guardian from this backup. The existing Guardian is safe. Use a different custodian for another share.",
+  "errorAuthentication": "Device verification did not finish. Unlock the iPhone and try again.",
+  "errorStorage": "Cupcake could not access its protected storage. Unlock the iPhone and retry.",
+  "errorInvalidMessage": "This message could not be verified. Ask the owner to share the original message again.",
+  "errorDeviceOperation": "The device could not complete the operation. Unlock the iPhone and retry.",
+  "errorCouldNotSave": "Could not save this Guardian. Check your passcode and try again.",
+  "errorCheckLink": "Check the link or QR from Cake Wallet. The delivery must match this Cupcake invitation.",
+  "errorExpectDelivery": "Ask the owner for the encrypted Guardian created with your reply.",
+  "errorAlreadyImportedGuardian": "This Guardian has already been imported.",
+  "errorCopyOrShowQr": "Could not copy. Try again or show the QR to the owner.",
+  "stepInvitation": "Guardian custody invitation",
+  "stepReply": "Reply to Cake Wallet",
+  "stepDelivery": "Receive the encrypted Guardian",
+  "stepVerify": "Verify and save Guardian",
+  "stepSaved": "Guardian saved",
+  "createReply": "Create reply",
+  "continueAction": "Continue",
+  "saveGuardian": "Save Guardian",
+  "guardianSetup": "Guardian setup",
+  "savedOnThisDevice": "Saved on this device",
+  "setupComplete": "Setup complete",
+  "stepOfFour": "Step {step} of 4",
+  "@stepOfFour": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "existingGuardian": "Existing Guardian",
+  "sendReceiptInstructions": "Send this receipt to the owner so Cake Wallet can confirm custody.",
+  "sendReplyInstructions": "Send your reply to the owner or show them this QR. Compare the code on a trusted call or in person.",
+  "openInvitationInstructions": "Open, paste or scan the invitation from the wallet owner.",
+  "createReplyInstructions": "Create a reply so the owner can encrypt a Guardian for this Cupcake.",
+  "waitForDeliveryInstructions": "Wait for the owner to send the encrypted Guardian. Open their link, paste it here or scan their QR.",
+  "replyCodeCompareWithCake": "Reply code · compare with Cake Wallet",
+  "pasteLink": "Paste link",
+  "showReplyAgain": "Show reply again",
+  "matchDeliveryCodeInstructions": "Match the Delivery code on the owner’s Cake Wallet, in person or on a separate trusted call.",
+  "validUntil": "Valid until · {date}",
+  "@validUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "theCodesMatch": "The codes match",
+  "localNameLabel": "Local name for the owner or wallet",
+  "viewSavedGuardian": "View saved Guardian",
+  "copiedCopyAgain": "Copied · Copy again",
+  "close": "Close",
+  "finishLater": "Finish later",
+  "nearbyShare": "Share nearby",
+  "nearbyReceive": "Receive nearby",
+  "nearbySearching": "Looking for the other phone",
+  "nearbySearchingHintSend": "Ask your contact to open Cupcake and choose Receive nearby.",
+  "nearbySearchingHintReceive": "Ask the owner to choose Share nearby in Cake Wallet.",
+  "nearbyFound": "Touch the phones together",
+  "nearbyFoundHint": "Gently tap the tops of both phones together.",
+  "nearbyConnectManually": "Connect without touching",
+  "nearbyLinking": "Connecting securely…",
+  "nearbyVerifyTitle": "Do both phones show the same symbols?",
+  "nearbyVerifyHint": "Confirm only if the symbols are identical on both screens. If they differ, someone may be trying to intercept the Guardian.",
+  "nearbyCodesMatch": "They match",
+  "nearbyCodesDiffer": "They don't match",
+  "nearbyWaitingForOther": "Waiting for the other phone to confirm…",
+  "nearbyWorkingSend": "Sending the encrypted Guardian…",
+  "nearbyWorkingReceive": "Saving the Guardian…",
+  "nearbyDoneSend": "Saved in Cupcake",
+  "nearbyDoneSendHint": "Cupcake saved the Guardian and returned its receipt.",
+  "nearbyDoneReceive": "Guardian saved successfully",
+  "nearbyDoneReceiveHint": "Keep it until the owner needs it to recover their wallet.",
+  "nearbyNameTitle": "Who is this Guardian for?",
+  "nearbyFailedTimeout": "The phones took too long. Try again.",
+  "nearbyFailedCancelled": "Sharing was cancelled.",
+  "nearbyFailedMismatch": "The symbols didn't match, so nothing was shared.",
+  "nearbyFailedTampered": "The connection was not secure, so nothing was shared.",
+  "nearbyFailedProtocol": "The other phone sent something unexpected. Update both apps and try again.",
+  "nearbyFailedWrongPurpose": "The other phone is not ready to receive a Guardian.",
+  "nearbyFailedOperation": "The Guardian could not be shared. Check the device authentication and try again.",
+  "nearbyFailedDisconnected": "The other phone disconnected. Keep both apps open and try again.",
+  "nearbyFailedSameBackup": "This Cupcake already holds a Guardian of this wallet. Each custodian keeps one; choose another custodian.",
+  "nearbyFailedPeerAuthentication": "Device verification on the other phone did not finish. Try again."
+}

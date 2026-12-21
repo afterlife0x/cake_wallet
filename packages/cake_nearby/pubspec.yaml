@@ -1,0 +1,22 @@
+name: cake_nearby
+description: Secure short-range link between two nearby devices, with a verification code, an encrypted channel and the nearby interaction experience.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  nearby_protocol:
+    path: ../nearby_protocol
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.cakewallet.cake_nearby
+        pluginClass: CakeNearbyPlugin
+      ios:
+        pluginClass: CakeNearbyPlugin

@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Network access is an explicit host decision, especially for offline signers. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Bluetooth LE Nearby (docs/bluetooth.md). Android 12+ only: these three are the runtime
+         "Nearby devices" permission, asked when a Bluetooth Nearby screen starts. Scanning never
+         derives location, so no location permission. No legacy BLUETOOTH or BLUETOOTH_ADMIN:
+         before Android 12 the Bluetooth transport reports bluetooth-unsupported. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+</manifest>

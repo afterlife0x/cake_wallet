@@ -1,12 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:another_flushbar/flushbar.dart';
+import 'package:cake_multisig/multisig_app.dart';
 import 'package:cake_wallet/core/auth_service.dart';
 import 'package:cake_wallet/core/new_wallet_arguments.dart';
 import 'package:cake_wallet/entities/wallet_edit_page_arguments.dart';
 import 'package:cake_wallet/entities/wallet_list_order_types.dart';
 import 'package:cake_wallet/generated/i18n.dart';
 import 'package:cake_wallet/monero/monero.dart';
+import 'package:cake_wallet/multisig/multisig_host.dart';
+import 'package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_card.dart' show multisigAccent;
+import 'package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_glyph.dart';
 import 'package:cake_wallet/routes.dart';
 import 'package:cake_wallet/src/screens/auth/auth_page.dart';
 import 'package:cake_wallet/src/screens/base_page.dart';
@@ -140,8 +145,51 @@ class WalletListBodyState extends State<WalletListBody> {
 
   bool _loadingWallet = false;
 
+  final _multisig = CakeMultisigMode.instance;
+
+  bool get _multisigListed => FeatureFlag.isMultisigEnabled &&
+      (Platform.isIOS || (Platform.isAndroid && FeatureFlag.androidMultisig));
+
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    if (_multisigListed) unawaited(_multisig.groups());
+  }
+
+  void _openWallet(WalletListItem wallet) {
+    if (!wallet.isCurrent) {
+      _loadWallet(wallet);
+    } else if (_multisig.active) {
+      // The current wallet, while the main screen shows a group: show it.
+      _multisig.showWallet();
+      _closeIfPushed();
+    }
+  }
+
+  void _openGroup(MultisigGroupMeta group) {
+    if (widget.walletListViewModel.currentWalletType != WalletType.monero) {
+      showBar<void>(context, S.of(context).multisig_open_monero_wallet);
+      return;
+    }
+    unawaited(_multisig.show(group.id));
+    _closeIfPushed();
+  }
+
+  /// The list opened over the dashboard closes once a choice is made; as a
+  /// tab of the dashboard it stays.
+  void _closeIfPushed() {
+    if (ModalRoute.of(context)?.settings.name == Routes.walletList) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _multisig,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return GradientBackground(
       scaffold: Container(
         height: double.infinity,
@@ -225,8 +273,7 @@ class WalletListBodyState extends State<WalletListBody> {
                                       .convertWalletInfoToWalletListItem(walletInfo);
                                 }).toList(),
                                 isSelected: false,
-                                onChildItemTapped: (wallet) =>
-                                    wallet.isCurrent ? null : _loadWallet(wallet),
+                                onChildItemTapped: _openWallet,
                                 childTrailingWidget: (item) {
                                   return item.isCurrent
                                       ? SizedBox.shrink()
@@ -311,7 +358,7 @@ class WalletListBodyState extends State<WalletListBody> {
                                 isSelected: false,
                                 borderRadius: BorderRadius.all(Radius.circular(18)),
                                 margin: EdgeInsets.only(left: 20, right: 20, bottom: 12),
-                                onTitleTapped: () => wallet.isCurrent ? null : _loadWallet(wallet),
+                                onTitleTapped: () => _openWallet(wallet),
                                 trailingWidget: wallet.isCurrent
                                     ? null
                                     : EditWalletButtonWidget(
@@ -334,6 +381,7 @@ class WalletListBodyState extends State<WalletListBody> {
                       ),
                     ),
                   },
+                  if (_multisigListed) _multisigSection(context),
                   SizedBox(height: 250),
                 ],
               ),
@@ -454,6 +502,109 @@ class WalletListBodyState extends State<WalletListBody> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The multisig groups, listed like the wallets: the selected one is
+  /// marked and first, and choosing one shows it on the main screen.
+  Widget _multisigSection(BuildContext context) {
+    final dashboard = _multisig.dashboard;
+    if (dashboard == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: dashboard,
+      builder: (context, _) {
+        final groups = dashboard.groups;
+        if (groups.isEmpty) return const SizedBox.shrink();
+        // The selected group is marked and first, as the current wallet is
+        // marked among the wallets: it is the one the main screen shows in
+        // multisig mode.
+        final selectedId = dashboard.selected?.id;
+        final listed = [
+          ...groups.where((g) => g.id == selectedId),
+          ...groups.where((g) => g.id != selectedId),
+        ];
+        final colors = Theme.of(context).colorScheme;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 24),
+            Padding(
+              padding: const EdgeInsets.only(left: 24),
+              child: Text(
+                S.of(context).multisig,
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                    ),
+              ),
+            ),
+            SizedBox(height: 16),
+            Padding(
+              padding: EdgeInsets.only(left: 20, right: 20),
+              child: Column(
+                children: [
+                  for (final (index, group) in listed.indexed)
+                    _multisigTile(context, group, index, selected: group.id == selectedId),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _multisigTile(BuildContext context, MultisigGroupMeta group, int index,
+      {required bool selected}) {
+    final colors = Theme.of(context).colorScheme;
+    final details =
+        S.of(context).multisig_threshold("${group.threshold}", "${group.participants}");
+    return Semantics(
+      label: S.of(context).multisig_card_label(
+          group.name, "${group.threshold}", "${group.participants}"),
+      selected: selected,
+      child: GroupedWalletExpansionTile(
+        tileKey: ValueKey('multisig_group_tile_widget_$index'),
+        isCurrentlySelectedWallet: selected,
+        leadingWidget: SizedBox(
+          width: selected ? 56 : 40,
+          child: Row(
+            children: [
+              selected
+                  ? Container(
+                      height: 35,
+                      width: 6,
+                      margin: EdgeInsets.only(right: 16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.only(
+                          topRight: Radius.circular(18),
+                          bottomRight: Radius.circular(18),
+                        ),
+                        color: colors.primary,
+                      ),
+                    )
+                  : SizedBox(width: 6),
+              const MultisigGlyph(size: 32, color: multisigAccent),
+            ],
+          ),
+        ),
+        title: group.name,
+        isSelected: false,
+        borderRadius: BorderRadius.all(Radius.circular(18)),
+        margin: EdgeInsets.only(left: 20, right: 20, bottom: 12),
+        // The selected group while the main screen shows it: nothing to do.
+        onTitleTapped: () => selected && _multisig.active ? null : _openGroup(group),
+        trailingWidget: Padding(
+          // The marked tile has no inner padding (its bar meets the edge):
+          // the right side keeps the other tiles' margin.
+          padding: EdgeInsets.only(right: selected ? 20 : 4),
+          child: Text(
+            details,
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          ),
         ),
       ),
     );

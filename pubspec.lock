@@ -189,7 +189,7 @@ packages:
     source: git
     version: "0.2.0"
   bip39:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "."
       ref: "3633daa2026b98c523ae9a091322be2903f7a8ab"
@@ -386,6 +386,27 @@ packages:
       url: "https://github.com/cake-tech/cake_backup.git"
     source: git
     version: "1.0.0+1"
+  cake_multisig:
+    dependency: "direct main"
+    description:
+      path: "packages/cake_multisig"
+      relative: true
+    source: path
+    version: "0.1.0"
+  cake_nearby:
+    dependency: transitive
+    description:
+      path: "packages/cake_nearby"
+      relative: true
+    source: path
+    version: "0.1.0"
+  cake_recovery_engine:
+    dependency: "direct main"
+    description:
+      path: "packages/cake_recovery_engine"
+      relative: true
+    source: path
+    version: "0.1.0"
   characters:
     dependency: "direct overridden"
     description:
@@ -1518,6 +1539,13 @@ packages:
       url: "https://github.com/grpc/grpc-dart"
     source: git
     version: "4.0.1"
+  guardian_transfer:
+    dependency: "direct main"
+    description:
+      path: "packages/guardian_transfer"
+      relative: true
+    source: path
+    version: "0.1.0"
   hashlib:
     dependency: "direct main"
     description:
@@ -2080,6 +2108,13 @@ packages:
       url: "https://github.com/mrcyjanek/monero_c.git"
     source: git
     version: "0.0.0"
+  monero_multisig:
+    dependency: transitive
+    description:
+      path: "packages/monero_multisig"
+      relative: true
+    source: path
+    version: "0.1.0-dev.1"
   msgpack_dart:
     dependency: "direct overridden"
     description:
@@ -2134,6 +2169,13 @@ packages:
       url: "https://github.com/dart-lang/native"
     source: git
     version: "0.19.2"
+  nearby_protocol:
+    dependency: transitive
+    description:
+      path: "packages/nearby_protocol"
+      relative: true
+    source: path
+    version: "0.1.0-dev.1"
   nested:
     dependency: "direct overridden"
     description:
@@ -3075,6 +3117,13 @@ packages:
       url: "https://github.com/dart-lang/test"
     source: git
     version: "0.6.16"
+  threshold_recovery:
+    dependency: transitive
+    description:
+      path: "packages/threshold_recovery"
+      relative: true
+    source: path
+    version: "0.1.0-dev.1"
   timezone:
     dependency: "direct overridden"
     description:

@@ -37,6 +37,17 @@ class WalletKeysPage extends BasePage {
               content: S.of(context).do_not_share_warning_text.toUpperCase(),
             ),
           ),
+          if (walletKeysViewModel.supportsGuardians)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: OutlinedButton.icon(
+                key: const ValueKey('configure_guardians_button'),
+                icon: const Icon(Icons.shield_outlined),
+                label: Text(S.of(context).guardians),
+                // This screen is already behind Cake's PIN (Routes.showKeys).
+                onPressed: () => Navigator.of(context).pushNamed(Routes.guardianBackup),
+              ),
+            ),
           Expanded(
             child: WalletKeysPageBody(
               walletKeysViewModel: walletKeysViewModel,

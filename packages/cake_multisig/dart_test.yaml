@@ -1,0 +1,3 @@
+# The regtest tests share one monerod: files that mine blocks at the same time
+# can orphan each other's blocks, so test files run one at a time.
+concurrency: 1

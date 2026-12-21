@@ -1,0 +1,33 @@
+name: guardian_transfer
+description: Offline Guardian exchange between Cake Wallet and Cupcake.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.3.4 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cake_nearby:
+    path: ../cake_nearby
+  intl: any
+  # Android draws the message QR in Dart (iOS uses CIQRCodeGenerator).
+  qr: ^3.0.2
+  share_plus: ^10.0.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  generate: true
+  assets:
+    - assets/cake_wallet.png
+    - assets/nearby_cake_wallet.png
+    - assets/nearby_cupcake.png
+  plugin:
+    platforms:
+      android:
+        package: com.cakewallet.guardian_transfer
+        pluginClass: GuardianTransferPlugin
+      ios:
+        pluginClass: GuardianTransferPlugin

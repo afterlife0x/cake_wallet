@@ -1,5 +1,6 @@
 import "dart:io";
 
+import "package:flutter/cupertino.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
@@ -139,6 +140,9 @@ class _DigitInputState extends State<DigitInput> implements TextInputClient {
 
   @override
   void performAction(TextInputAction action) {}
+
+  @override
+  bool onFocusReceived() => false;
 
   @override
   TextEditingValue? get currentTextEditingValue => TextEditingValue(text: widget.controller.text);

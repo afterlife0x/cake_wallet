@@ -29,7 +29,8 @@ class MockBalanceViewModel extends Mock implements BalanceViewModel {}
 
 class MockDashboardViewModel extends Mock implements DashboardViewModel {}
 
-class _MockAccountEditOrCreateViewModel extends Mock implements WalletAccountEditOrCreateViewModel {}
+class _MockAccountEditOrCreateViewModel extends Mock
+    implements WalletAccountEditOrCreateViewModel {}
 
 class _MockAccountListViewModel extends Mock implements MoneroAccountListViewModel {}
 
@@ -76,6 +77,8 @@ void main() {
     when(() => wallet.hasCoinControl).thenReturn(false);
     when(() => wallet.name).thenReturn("My Cake Wallet");
     when(() => wallet.hardwareWalletType).thenReturn(null);
+    when(() => wallet.isSoftwareWallet).thenReturn(true);
+    when(() => wallet.isTestnet).thenReturn(false);
   });
 
   Widget settingsApp({Locale locale = const Locale("en")}) => MaterialApp(

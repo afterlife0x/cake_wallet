@@ -1,14 +1,12 @@
 import 'dart:io';
 
-import "package:cake_wallet/ci_build_overlay.dart";
 import 'package:cake_wallet/di.dart';
-import 'package:cake_wallet/entities/preferences_key.dart';
+import 'package:cake_wallet/multisig/multisig_host.dart';
 import "package:cake_wallet/new-ui/modal_transition_snapshot.dart";
 import "package:cake_wallet/new-ui/page_open_listener.dart";
 import "package:cake_wallet/new-ui/page_open_listener.dart";
 import 'package:cake_wallet/new-ui/pages/charts_page.dart';
 import 'package:cake_wallet/new-ui/pages/home_page.dart';
-import 'package:cake_wallet/new-ui/widgets/changelog_modal.dart';
 import "package:cake_wallet/new-ui/widgets/wallet_removal_popup.dart";
 import 'package:cake_wallet/src/screens/contact/contact_list_page.dart';
 import 'package:cake_wallet/src/screens/dashboard/pages/cake_features_page.dart';
@@ -18,11 +16,9 @@ import 'package:cake_wallet/src/screens/wallet_connect/widgets/bottom_sheet/bott
 import 'package:cake_wallet/src/screens/wallet_list/wallet_list_page.dart';
 import 'package:cake_wallet/src/widgets/vulnerable_seeds_popup.dart';
 import 'package:cake_wallet/utils/show_pop_up.dart';
-import 'package:cake_wallet/utils/version_comparator.dart';
 import 'package:flutter/material.dart';
 import 'package:mobx/mobx.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../view_model/dashboard/dashboard_view_model.dart';
 
@@ -61,13 +57,22 @@ class _NewDashboardState extends State<NewDashboard> {
       _showWalletRemovalPopup(context);
     });
 
-    Future.delayed(Duration(milliseconds: 300)).then((_) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showChangelog(context);
-      });
-    });
+    // A multisig group, or the wallet, chosen in the wallet list is shown
+    // on the main screen, as a newly loaded wallet is.
+    CakeMultisigMode.instance.homeRequests.addListener(_showHome);
+
     _showVulnerableSeedsPopup(context);
     _showWalletRemovalPopup(context);
+  }
+
+  void _showHome() {
+    if (mounted && _selectedPage != 0) setState(() => _selectedPage = 0);
+  }
+
+  @override
+  void dispose() {
+    CakeMultisigMode.instance.homeRequests.removeListener(_showHome);
+    super.dispose();
   }
 
   @override
@@ -141,41 +146,6 @@ class _NewDashboardState extends State<NewDashboard> {
         ),
       ),
     );
-  }
-
-  void _showChangelog(BuildContext context) async {
-    if(CiBuildOverlay.isCiBuild) {
-      return;
-    }
-
-    final sharedPrefs = await SharedPreferences.getInstance();
-    final currentAppVersion = VersionComparator.getExtendedVersionNumber(
-        widget.dashboardViewModel.settingsStore.appVersion);
-    final lastSeenAppVersion = sharedPrefs.getInt(PreferencesKey.lastSeenAppVersion);
-    final isNewInstall = sharedPrefs.getBool(PreferencesKey.isNewInstall) ?? true;
-
-    if (currentAppVersion != lastSeenAppVersion && !isNewInstall) {
-      Future<void>.delayed(
-        Duration(seconds: 1),
-        () {
-          if (context.mounted) {
-            showModalBottomSheet(
-                isScrollControlled: true,
-                context: context,
-                builder: (context) {
-                  return ChangelogModal(
-                    version: widget.dashboardViewModel.settingsStore.appVersion,
-                    languageCode: widget.dashboardViewModel.settingsStore.languageCode,
-                  );
-                });
-          }
-        },
-      );
-
-      sharedPrefs.setInt(PreferencesKey.lastSeenAppVersion, currentAppVersion);
-    } else if (isNewInstall) {
-      sharedPrefs.setInt(PreferencesKey.lastSeenAppVersion, currentAppVersion);
-    }
   }
 
   void _showVulnerableSeedsPopup(BuildContext context) async {

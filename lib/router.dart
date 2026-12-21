@@ -1,3 +1,4 @@
+import 'package:cake_wallet/new-ui/pages/widget_market_page.dart';
 import 'dart:io';
 
 import 'package:cake_wallet/anonpay/anonpay_invoice_info.dart';
@@ -113,6 +114,8 @@ import 'package:cake_wallet/src/screens/wallet/wallet_edit_page.dart';
 import 'package:cake_wallet/src/screens/wallet_connect/services/walletkit_service.dart';
 import 'package:cake_wallet/src/screens/wallet_connect/wc_connections_listing_view.dart';
 import 'package:cake_wallet/src/screens/wallet_keys/wallet_keys_page.dart';
+import 'package:cake_wallet/src/screens/guardian_recovery/guardian_recovery_page.dart';
+import 'package:cake_wallet/view_model/restore/restore_wallet.dart';
 import 'package:cake_wallet/src/screens/wallet_list/wallet_list_page.dart';
 import 'package:cake_wallet/src/screens/wallet_unlock/wallet_unlock_arguments.dart';
 import 'package:cake_wallet/src/screens/wallet_unlock/wallet_unlock_page.dart';
@@ -423,6 +426,11 @@ Route<dynamic> createRoute(RouteSettings settings) {
           builder: (_) => getIt.get<WalletRestoreChooseDerivationPage>(
               param1: settings.arguments as List<DerivationInfo>));
 
+    case Routes.widgetMarket:
+      return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => WidgetMarketPage(assetID: settings.arguments as String?));
+
 
     case Routes.dashboard:
       return CupertinoPageRoute<void>(
@@ -637,6 +645,24 @@ Route<dynamic> createRoute(RouteSettings settings) {
     case Routes.addressBookAddContact:
       return handleRouteWithPlatformAwareness(
         (context) => getIt.get<ContactPage>(param1: settings.arguments as ContactRecord?),
+      );
+
+    // One page (and one view model) per opening. A route builds its page again
+    // whenever its navigator is rebuilt, for example inside a ModalNavigator
+    // when a dialog opens on the root navigator; a new page would replace the
+    // view model and drop an export or a Cupcake handoff that awaits that dialog.
+    case Routes.guardianBackup:
+      final guardianPage = getIt.get<GuardianRecoveryPage>(param1: false);
+      return handleRouteWithPlatformAwareness<bool>(
+        (_) => guardianPage,
+        settings: settings,
+      );
+
+    case Routes.guardianRestore:
+      final guardianPage = getIt.get<GuardianRecoveryPage>(param1: true);
+      return handleRouteWithPlatformAwareness<RestoredWallet>(
+        (_) => guardianPage,
+        settings: settings,
       );
 
     case Routes.showKeys:

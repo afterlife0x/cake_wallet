@@ -101,6 +101,15 @@ class WalletCreationService {
     }
   }
 
+  Future<void> discardUnactivatedRestore(WalletBase wallet) async {
+    final service = getIt.get<WalletService>(param1: wallet.type);
+    await service.remove(wallet.name);
+    await keyService.deleteWalletPassword(walletName: wallet.name);
+    if (wallet.type == WalletType.monero) {
+      await sharedPreferences.remove(PreferencesKey.moneroWalletUpdateV1Key(wallet.name));
+    }
+  }
+
   Future<WalletBase> restoreFromKeys(WalletCredentials credentials, {bool? isTestnet}) async {
     await checkIfExists(credentials.name);
 

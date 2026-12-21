@@ -17,4 +17,8 @@ class FeatureFlag {
   static const bool duressPinEnabled = true;
   static const bool isEVMChainSwitcherEnabled = false;
   static const bool isAutomaticNodeSwitchingEnabled = false;
+  /// Monero multisig groups on the home screen of Monero wallets (iOS). Its
+  /// test-network settings only exist with [hasDevOptions].
+  static const bool isMultisigEnabled = true;
+  static const bool androidMultisig = bool.fromEnvironment('CAKE_ANDROID_MULTISIG');
 }

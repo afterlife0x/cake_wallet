@@ -48,13 +48,16 @@ class WalletRestoreFromKeysFormState extends State<WalletRestoreFromKeysForm> {
             ? TextEditingController(text: restoredWallet.name)
             : TextEditingController(),
         addressController = restoredWallet != null
-            ? TextEditingController(text: restoredWallet.address)
+            ? TextEditingController(
+                text: restoredWallet.fromGuardians ? null : restoredWallet.address)
             : TextEditingController(),
         viewKeyController = restoredWallet != null
-            ? TextEditingController(text: restoredWallet.viewKey)
+            ? TextEditingController(
+                text: restoredWallet.fromGuardians ? null : restoredWallet.viewKey)
             : TextEditingController(),
         spendKeyController = restoredWallet != null
-            ? TextEditingController(text: restoredWallet.spendKey)
+            ? TextEditingController(
+                text: restoredWallet.fromGuardians ? null : restoredWallet.spendKey)
             : TextEditingController(),
         scanSecretController = restoredWallet != null
             ? TextEditingController(text: restoredWallet.scanSecret)
@@ -109,7 +112,7 @@ class WalletRestoreFromKeysFormState extends State<WalletRestoreFromKeysForm> {
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.restoredWallet?.height != null) {
+      if (widget.restoredWallet?.height != null && widget.restoredWallet?.fromGuardians != true) {
         blockchainHeightKey.currentState?.restoreHeightController.text =
             widget.restoredWallet!.height.toString();
       }
@@ -202,7 +205,7 @@ class WalletRestoreFromKeysFormState extends State<WalletRestoreFromKeysForm> {
               )
             ],
             Container(height: 20),
-            _restoreFromKeysFormFields(),
+            if (widget.restoredWallet?.fromGuardians != true) _restoreFromKeysFormFields(),
           ],
         ),
       ),

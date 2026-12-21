@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:cake_wallet/bitcoin/bitcoin.dart';
 import 'package:cake_wallet/bitcoin_cash/bitcoin_cash.dart';
 import 'package:cake_wallet/core/generate_wallet_password.dart';
 import 'package:cake_wallet/core/wallet_creation_service.dart';
+import 'package:cake_wallet/store/settings_store.dart';
 import 'package:cake_wallet/di.dart';
 import 'package:cake_wallet/dogecoin/dogecoin.dart';
 import 'package:cake_wallet/evm/evm.dart';
@@ -22,6 +25,9 @@ import 'package:cake_wallet/zano/zano.dart';
 import 'package:cake_wallet/zcash/zcash.dart';
 import "package:cw_core/exceptions/cake_exception.dart";
 import 'package:cw_core/wallet_base.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_archive.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_roster.dart';
+import 'package:cw_core/pathForWallet.dart';
 import 'package:cw_core/wallet_credentials.dart';
 import 'package:cw_core/wallet_info.dart';
 import 'package:cw_core/wallet_type.dart';
@@ -113,11 +119,48 @@ abstract class WalletRestoreViewModelBase extends WalletCreationVM with Store {
   final RestoredWallet? restoredWallet;
   final HardwareWalletType? hardwareWalletType;
 
+  @override
+  Future<void> afterWalletCreated(WalletBase wallet) async {
+    final recovery = restoredWallet;
+    final encodedShares = recovery?.guardianShares;
+    final threshold = recovery?.guardianThreshold;
+    final total = recovery?.guardianTotal;
+    if (recovery == null || encodedShares == null || threshold == null || total == null) return;
+    if (![WalletType.monero, WalletType.zcash].contains(wallet.type) ||
+        encodedShares.length < threshold ||
+        encodedShares.length > total ||
+        threshold < 3 ||
+        total < threshold ||
+        total > 255) {
+      throw StateError('Invalid guardian recovery material.');
+    }
+
+    final matches = wallet.type == WalletType.monero
+        ? monero!.getKeys(wallet)['primaryAddress'] == recovery.address
+        : wallet.seed == recovery.mnemonicSeed && (wallet.passphrase ?? '').isEmpty;
+    if (!matches || wallet.isTestnet) throw StateError('Restored wallet identity mismatch.');
+
+    final archive = GuardianRoster({
+      'importedAt': DateTime.now().millisecondsSinceEpoch,
+      'threshold': threshold,
+      'names': List.filled(total, ''),
+      'delivered': <int>[],
+      'files': <int>[],
+      'qr': <int>[],
+    }, encodedShares);
+    final directory = await pathForWalletDir(name: wallet.name, type: wallet.type);
+    await GuardianArchive(File('$directory/${GuardianArchive.fileName}'),
+            password: wallet.password, directPassword: SettingsStoreBase.walletPasswordDirectInput)
+        .write(archive);
+    recovery.clearGuardianShares();
+  }
+
   @observable
   WalletRestoreMode mode;
 
   @computed
-  bool get passphraseAvailable => mode == WalletRestoreMode.seed;
+  bool get passphraseAvailable =>
+      mode == WalletRestoreMode.seed && restoredWallet?.fromGuardians != true;
 
   @observable
   bool hasPassphrase;
@@ -127,6 +170,20 @@ abstract class WalletRestoreViewModelBase extends WalletCreationVM with Store {
 
   @override
   WalletCredentials getCredentials(dynamic options) {
+    final recovery = restoredWallet;
+    if (recovery != null &&
+        recovery.fromGuardians &&
+        (mode != recovery.restoreMode ||
+            type != recovery.type ||
+            useTestnet ||
+            (options['passphrase'] as String? ?? '').isNotEmpty ||
+            (mode == WalletRestoreMode.seed
+                ? options['seed'] != recovery.mnemonicSeed
+                : options['address'] != recovery.address ||
+                    options['spendKey'] != recovery.spendKey ||
+                    options['viewKey'] != recovery.viewKey))) {
+      throw StateError('Guardian recovery credentials changed.');
+    }
     final password = walletPassword ?? generateWalletPassword();
     String? passphrase = options['passphrase'] as String?;
     final height = options['height'] as int? ?? 0;

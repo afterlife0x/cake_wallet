@@ -24,6 +24,7 @@ import android.provider.Settings;
 import java.security.SecureRandom;
 
 public class MainActivity extends FlutterFragmentActivity {
+    private GuardianFileImport guardianFiles;
     final String UTILS_CHANNEL = "com.cake_wallet/native_utils";
     final String PHONE_CALL_STATUS_CHANNEL = "com.cake_wallet/phone_call_status";
     boolean isAppSecure = false;
@@ -31,6 +32,9 @@ public class MainActivity extends FlutterFragmentActivity {
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         GeneratedPluginRegistrant.registerWith(flutterEngine);
+
+        // Guardian file import, as on iOS (bounded reads, no cache copy).
+        guardianFiles = new GuardianFileImport(this, flutterEngine.getDartExecutor().getBinaryMessenger());
 
         MethodChannel utilsChannel =
                 new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(),
@@ -99,4 +103,10 @@ public class MainActivity extends FlutterFragmentActivity {
         return pm.isIgnoringBatteryOptimizations(packageName);
     }
 
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (guardianFiles != null && guardianFiles.onActivityResult(requestCode, resultCode, data)) return;
+        super.onActivityResult(requestCode, resultCode, data);
+    }
 }

@@ -121,13 +121,16 @@ cd ../../
 flutter pub get
 ```
 
-Generate secrets as placeholders for official API keys etc. along with localization files and mobx models:
+Generate placeholders for service credentials, localizations, MobX models and the vector assets used by the app:
 
 ```zsh
 dart run tool/generate_new_secrets.dart
 dart run tool/generate_localization.dart
 ./model_generator.sh
+./compile_graphics.sh
 ```
+
+Run the graphics step from the repository root. It compiles the SVGs in `res/pictures` to `.svg.vec` files under `assets/new-ui`. Check that `assets/new-ui/send.svg.vec`, `receive.svg.vec`, `exchange.svg.vec` and `scan.svg.vec` exist before building. Flutter can otherwise produce an app with blank icons on the wallet screen.
 
 ### 9. Build
 
@@ -136,6 +139,11 @@ flutter build ios --release --no-codesign
 ```
 
 Then you can open `ios/Runner.xcworkspace` with Xcode to archive the application.
+
+In Runner's Build Phases, keep **Embed Foundation Extensions** above Flutter's
+**Run Script**. The resulting app should contain
+`PlugIns/CakeWidgets.appex`. For a signed build, confirm that Runner and the
+widget use the same App Group. [Flutter app extension setup](https://docs.flutter.dev/platform-integration/ios/app-extensions).
 
 If you want to run on a connected device, simply run:
 

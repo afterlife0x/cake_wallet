@@ -1,3 +1,4 @@
+import 'package:cake_wallet/view_model/restore/restore_wallet.dart';
 import 'package:cake_wallet/generated/i18n.dart';
 import 'package:cake_wallet/routes.dart';
 import 'package:cake_wallet/src/screens/base_page.dart';
@@ -84,6 +85,17 @@ class _RestoreOptionsBodyState extends State<_RestoreOptionsBody> {
                 title: S.of(context).restore_title_from_seed_keys,
                 description: S.of(context).restore_description_from_seed_keys,
               ),
+              Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: OptionTile(
+                  key: const ValueKey('restore_with_guardians_button'),
+                  onPressed: _recoverWithGuardians,
+                  image: Icon(Icons.shield_outlined,
+                      size: 55, color: Theme.of(context).colorScheme.onSurface),
+                  title: S.of(context).guardians,
+                  description: S.of(context).guardian_restore_option_description,
+                ),
+              ),
               if (FeatureFlag.hasBitcoinViewOnly && DeviceInfo.instance.isMobile)
                 Padding(
                   padding: EdgeInsets.only(top: 12),
@@ -133,6 +145,18 @@ class _RestoreOptionsBodyState extends State<_RestoreOptionsBody> {
         ),
       ),
     );
+  }
+
+  Future<void> _recoverWithGuardians() async {
+    final wallet = await Navigator.pushNamed<RestoredWallet>(context, Routes.guardianRestore);
+    if (wallet == null) return;
+    try {
+      if (!mounted) return;
+      await Navigator.pushNamed(context, Routes.restoreWallet,
+          arguments: {'walletType': wallet.type, 'restoredWallet': wallet});
+    } finally {
+      wallet.clearGuardianShares();
+    }
   }
 
   void _showQRScanError(BuildContext context, String error) {

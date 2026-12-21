@@ -1,10 +1,14 @@
 import "dart:async";
+import "dart:io";
+
+import "package:cake_multisig/multisig_app.dart";
 
 import "package:cake_wallet/bitcoin/bitcoin.dart";
 import "package:cake_wallet/core/auth_service.dart";
 import "package:cake_wallet/di.dart";
 import "package:cake_wallet/generated/i18n.dart";
 import "package:cake_wallet/main.dart";
+import "package:cake_wallet/multisig/multisig_host.dart";
 import "package:cake_wallet/new-ui/modal_navigator.dart";
 import "package:cake_wallet/new-ui/pages/card_customizer.dart";
 import "package:cake_wallet/new-ui/pages/account_education_page.dart";
@@ -20,12 +24,16 @@ import "package:cake_wallet/new-ui/widgets/coins_page/action_row/coin_action_row
 import "package:cake_wallet/new-ui/widgets/coins_page/assets_history/assets_history_section.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/cards/balance_card.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/cards/cards_view.dart";
+import "package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_action_row.dart";
+import "package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_cards_view.dart";
+import "package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_history_section.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/mweb_ad.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/seed_backup_reminder_card.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/top_bar_widget/top_bar.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/unconfirmed_balance_widget.dart";
 import "package:cake_wallet/new-ui/widgets/coins_page/zcash_migration_modal.dart";
 import "package:cake_wallet/routes.dart";
+import "package:cake_wallet/utils/feature_flag.dart";
 import "package:cake_wallet/utils/payment_request.dart";
 import "package:cake_wallet/view_model/dashboard/dashboard_view_model.dart";
 import "package:cake_wallet/view_model/dashboard/nft_view_model.dart";
@@ -51,13 +59,25 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
   late final ReactionDisposer _walletReaction;
   late final ReactionDisposer _migrationReaction;
 
+  /// The main screen shows a multisig group instead of the wallet (mobile,
+  /// Monero), chosen with the switcher or in the wallet list. The groups
+  /// stay open while the app runs, as the wallet does.
+  final _mode = CakeMultisigMode.instance;
+  bool get _multisigMode => _mode.active;
+  MultisigDashboard? get _multisig => _mode.dashboard;
+
+  bool get _multisigAvailable =>
+      FeatureFlag.isMultisigEnabled &&
+      (Platform.isIOS || (Platform.isAndroid && FeatureFlag.androidMultisig)) &&
+      widget.dashboardViewModel.wallet.type == WalletType.monero;
+
   @override
   void initState() {
     super.initState();
 
-    _walletReaction = reaction((_) => widget.dashboardViewModel.wallet, (_) {
-      setState(() {});
-    });
+    _mode.addListener(_onMultisigModeChanged);
+    // A wallet chosen in the wallet list is shown, not a group.
+    _walletReaction = reaction((_) => widget.dashboardViewModel.wallet, (_) => _mode.leave());
 
     _migrationReaction = reaction((_) => widget.dashboardViewModel.isMigratingToIronwood, (val) {
       if (val && !widget.dashboardViewModel.settingsStore.zcashMigrationModalViewed) {
@@ -84,8 +104,16 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
     routeObserver.subscribe(this, ModalRoute.of(context) as PageRoute);
   }
 
+  void _onMultisigModeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleMultisig() => _mode.active ? Future.sync(_mode.leave) : _mode.enter();
+
   @override
   void dispose() {
+    _mode.removeListener(_onMultisigModeChanged);
+    _mode.leave();
     _walletReaction();
     _migrationReaction();
     routeObserver.unsubscribe(this);
@@ -120,6 +148,9 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
                         refreshTriggerPullDistance: 160,
                         refreshIndicatorExtent: 90,
                         onRefresh: () {
+                          if (_multisigMode && _multisig != null) {
+                            return _multisig!.sync();
+                          }
                           unawaited(widget.nftViewModel.getNFTAssetByWallet());
 
                           return widget.dashboardViewModel.refreshDashboard();
@@ -142,6 +173,9 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
                               onLightningSwitchPress: () {
                                 widget.dashboardViewModel.toggleLightningMode();
                               },
+                              multisigMode: _multisigMode,
+                              onMultisigSwitchPress: _multisigAvailable ? _toggleMultisig : null,
+                              multisig: _multisig,
                               onSettingsButtonPress: () {
                                 CupertinoScaffold.showCupertinoModalBottomSheet(
                                   context: context,
@@ -162,95 +196,120 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
                                 });
                               },
                             ),
-                            Column(
-                              children: [
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  switchInCurve: Curves.easeOut,
-                                  switchOutCurve: Curves.easeOut,
-                                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                                    // the front (selected) card sits at the bottom of the stack box
-                                    alignment: Alignment.bottomCenter,
-                                    children: <Widget>[
-                                      ...previousChildren,
-                                      if (currentChild != null) currentChild,
-                                    ],
-                                  ),
-                                  child: KeyedSubtree(
-                                    key: ValueKey(_lightningMode),
-                                    child: CardsView(
-                                        key: ValueKey(
-                                            "${widget.dashboardViewModel.wallet.name}_${_lightningMode}_${widget.dashboardViewModel.accountListViewModel?.accounts.length ?? 0}_${widget.dashboardViewModel.cardDesigns.length}"),
-                                        onCustomizeTapped: openCardCustomizer,
-                                        dashboardViewModel: widget.dashboardViewModel,
-                                        accountListViewModel:
-                                            widget.dashboardViewModel.accountListViewModel,
-                                        onCompactModeBackgroundCardsTapped: openAccountCustomizer,
-                                        lightningMode: _lightningMode),
-                                  ),
+                            if (_multisigMode)
+                              _multisigBuilder(
+                                (dashboard) => MultisigCardsView(
+                                  dashboard: dashboard,
+                                  balance: widget.dashboardViewModel.balanceViewModel,
                                 ),
-                                Observer(
-                                    builder: (_) => AnimatedSize(
-                                          duration: const Duration(milliseconds: 150),
-                                          curve: Curves.easeInOutCubic,
-                                          child: (widget.dashboardViewModel
-                                                  .shouldShowBalanceHiddenMessage)
-                                              ? Column(
-                                                  children: [
-                                                    const SizedBox(
-                                                      height: 12,
-                                                      width: double.infinity,
-                                                    ),
-                                                    Text(
-                                                      S.of(context).long_press_show_balance,
-                                                      style: TextStyle(
-                                                          color: Theme.of(context)
-                                                              .colorScheme
-                                                              .onSurfaceVariant),
-                                                    )
-                                                  ],
-                                                )
-                                              : const SizedBox(width: double.infinity),
-                                        )),
-                                UnconfirmedBalanceWidget(
-                                    dashboardViewModel: widget.dashboardViewModel),
-                                SeedBackupReminderCard(
-                                  dashboardViewModel: widget.dashboardViewModel,
-                                  onTap: openSeedBackupReminder,
-                                ),
-                              ],
-                            ),
-                            if (AccountsPromo.supportsWallet(widget.dashboardViewModel.wallet.type) &&
+                              )
+                            else
+                              Column(
+                                children: [
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    switchInCurve: Curves.easeOut,
+                                    switchOutCurve: Curves.easeOut,
+                                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                                      // the front (selected) card sits at the bottom of the stack box
+                                      alignment: Alignment.bottomCenter,
+                                      children: <Widget>[
+                                        ...previousChildren,
+                                        if (currentChild != null) currentChild,
+                                      ],
+                                    ),
+                                    child: KeyedSubtree(
+                                      key: ValueKey(_lightningMode),
+                                      child: CardsView(
+                                          key: ValueKey(
+                                              "${widget.dashboardViewModel.wallet.name}_${_lightningMode}_${widget.dashboardViewModel.accountListViewModel?.accounts.length ?? 0}_${widget.dashboardViewModel.cardDesigns.length}"),
+                                          onCustomizeTapped: openCardCustomizer,
+                                          dashboardViewModel: widget.dashboardViewModel,
+                                          accountListViewModel:
+                                              widget.dashboardViewModel.accountListViewModel,
+                                          onCompactModeBackgroundCardsTapped: openAccountCustomizer,
+                                          lightningMode: _lightningMode),
+                                    ),
+                                  ),
+                                  Observer(
+                                      builder: (_) => AnimatedSize(
+                                            duration: const Duration(milliseconds: 150),
+                                            curve: Curves.easeInOutCubic,
+                                            child: (widget.dashboardViewModel
+                                                    .shouldShowBalanceHiddenMessage)
+                                                ? Column(
+                                                    children: [
+                                                      const SizedBox(
+                                                        height: 12,
+                                                        width: double.infinity,
+                                                      ),
+                                                      Text(
+                                                        S.of(context).long_press_show_balance,
+                                                        style: TextStyle(
+                                                            color: Theme.of(context)
+                                                                .colorScheme
+                                                                .onSurfaceVariant),
+                                                      )
+                                                    ],
+                                                  )
+                                                : const SizedBox(width: double.infinity),
+                                          )),
+                                  UnconfirmedBalanceWidget(
+                                      dashboardViewModel: widget.dashboardViewModel),
+                                  SeedBackupReminderCard(
+                                    dashboardViewModel: widget.dashboardViewModel,
+                                    onTap: openSeedBackupReminder,
+                                  ),
+                                ],
+                              ),
+                            if (!_multisigMode &&
+                                AccountsPromo.supportsWallet(
+                                    widget.dashboardViewModel.wallet.type) &&
                                 widget.dashboardViewModel.accountListViewModel != null &&
                                 !_lightningMode)
                               AccountsPromo(
                                 settingsStore: widget.dashboardViewModel.settingsStore,
-                                walletName: walletTypeToString(widget.dashboardViewModel.wallet.type),
+                                walletName:
+                                    walletTypeToString(widget.dashboardViewModel.wallet.type),
                                 onTap: _openAccountsFromPromo,
                               ),
-                            Column(
-                              children: [
-                                CoinActionRow(
-                                  lightningMode: _lightningMode,
-                                  showSwap: widget.dashboardViewModel.isEnabledSwapAction,
-                                  walletType: widget.dashboardViewModel.wallet.type,
-                                ),
-                                MwebAd(
-                                  dashboardViewModel: widget.dashboardViewModel,
-                                ),
-                              ],
-                            )
+                            if (_multisigMode)
+                              _multisigBuilder(
+                                (dashboard) => MultisigActionRow(dashboard: dashboard),
+                              )
+                            else
+                              Column(
+                                children: [
+                                  CoinActionRow(
+                                    lightningMode: _lightningMode,
+                                    showSwap: widget.dashboardViewModel.isEnabledSwapAction,
+                                    walletType: widget.dashboardViewModel.wallet.type,
+                                  ),
+                                  MwebAd(
+                                    dashboardViewModel: widget.dashboardViewModel,
+                                  ),
+                                ],
+                              )
                           ],
                         );
                       },
                     ),
                   ),
-                  Observer(
-                    builder: (_) => AssetsHistorySection(
-                      nftViewModel: widget.nftViewModel,
-                      dashboardViewModel: widget.dashboardViewModel,
+                  if (_multisigMode)
+                    _multisigBuilder(
+                      (dashboard) => MultisigHistorySection(
+                        dashboard: dashboard,
+                        balance: widget.dashboardViewModel.balanceViewModel,
+                      ),
+                      sliver: true,
+                    )
+                  else
+                    Observer(
+                      builder: (_) => AssetsHistorySection(
+                        nftViewModel: widget.nftViewModel,
+                        dashboardViewModel: widget.dashboardViewModel,
+                      ),
                     ),
-                  ),
                   const SliverToBoxAdapter(
                     child: SizedBox(height: 80.0),
                   )
@@ -278,6 +337,19 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
           ],
         ),
       );
+
+  /// Builds a multisig part of the screen, rebuilt when the groups change.
+  Widget _multisigBuilder(Widget Function(MultisigDashboard) builder, {bool sliver = false}) {
+    final dashboard = _multisig;
+    if (dashboard == null) {
+      const loading = Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CupertinoActivityIndicator()),
+      );
+      return sliver ? const SliverToBoxAdapter(child: loading) : loading;
+    }
+    return ListenableBuilder(listenable: dashboard, builder: (_, __) => builder(dashboard));
+  }
 
   Future<void> openCardCustomizer() async {
     if (!_checkReadyToManage()) return;
@@ -326,7 +398,8 @@ class _NewHomePageState extends State<NewHomePage> with RouteAware {
 
   Future<void> _openAccountsFromPromo() async {
     if (!AccountsPromo.supportsWallet(widget.dashboardViewModel.wallet.type) ||
-        widget.dashboardViewModel.accountListViewModel == null || !_checkReadyToManage()) return;
+        widget.dashboardViewModel.accountListViewModel == null ||
+        !_checkReadyToManage()) return;
 
     await AccountEducationPage(
       settingsStore: widget.dashboardViewModel.settingsStore,

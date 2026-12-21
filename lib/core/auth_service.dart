@@ -1,9 +1,14 @@
+import 'package:guardian_transfer/guardian_transfer.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:cake_wallet/core/reset_service.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_archive.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_device_auth.dart';
+import 'package:cake_wallet/core/guardian_recovery/guardian_export_staging.dart';
 import 'package:cake_wallet/core/secure_storage.dart';
 import 'package:cake_wallet/core/totp_request_details.dart';
+import 'package:cake_wallet/multisig/multisig_host.dart';
 import 'package:cake_wallet/main.dart';
 import 'package:cake_wallet/routes.dart';
 import 'package:cake_wallet/src/screens/auth/auth_page.dart';
@@ -36,6 +41,7 @@ class AuthService with Store {
 
   static const List<String> _alwaysAuthenticateRoutes = [
     Routes.showKeys,
+    Routes.guardianBackup,
     Routes.seed,
     Routes.backup,
     Routes.setupPin,
@@ -289,9 +295,13 @@ Future<void> _handleDuressLogin(
     printV('[DURESS] Failed to set isNewInstall: $e');
   }
 
-  // Reset auth data
-  await resetService.resetAuthDataOnNewInstall(sharedPreferences);
-  printV('[DURESS] Authentication data reset');
+  // Reset auth data. Like every step here, a failure must not stop the wipe.
+  try {
+    await resetService.resetAuthDataOnNewInstall(sharedPreferences);
+    printV('[DURESS] Authentication data reset');
+  } catch (e) {
+    printV('[DURESS] Authentication data reset failed: $e');
+  }
 
   // wipe secure storage
   try {
@@ -300,6 +310,42 @@ Future<void> _handleDuressLogin(
   } catch (e) {
     printV('[DURESS] SecureStorage wipe failed: $e');
   }
+
+  if (Platform.isIOS) {
+    try {
+      await guardianChannel.invokeMethod<void>('wipe');
+    } catch (_) {
+      printV('[DURESS] Guardian hardware key wipe failed');
+    }
+    try {
+      // The native wipe does not end the authorization session on iOS.
+      GuardianTransfer.endSession();
+      if (await GuardianTransfer.available) {
+        await GuardianTransfer.channel.invokeMethod<void>('wipe');
+      }
+    } catch (_) {
+      printV('[DURESS] Guardian transfer wipe failed');
+    }
+  }
+  if (Platform.isAndroid) {
+    // The Guardian archive is password-encrypted on Android and goes with the
+    // wallet directories below; only the device owner session is ended here.
+    GuardianDeviceAuth.endSession();
+    // Exported Guardian files a killed process left for the share sheet.
+    await GuardianExportStaging.purge();
+    try {
+      GuardianTransfer.endSession();
+      // Not gated on GuardianTransfer.available: the native wipe works on every
+      // Android version and removes the vault file and every Keystore key.
+      await GuardianTransfer.channel.invokeMethod<void>('wipe');
+    } catch (_) {
+      printV('[DURESS] Guardian transfer wipe failed');
+    }
+  }
+  // Android stores multisig groups as well (FeatureFlag.androidMultisig).
+  // Wipe them even when this build hides the feature: a build with the flag
+  // may have created them.
+  if (Platform.isIOS || Platform.isAndroid) await wipeCakeMultisig();
 
   // Delete wallet directories
   try {

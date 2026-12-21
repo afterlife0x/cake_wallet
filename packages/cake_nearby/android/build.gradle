@@ -1,0 +1,21 @@
+group = 'com.cakewallet.cake_nearby'
+version = '0.1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.cakewallet.cake_nearby'
+    compileSdk 36
+    defaultConfig {
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

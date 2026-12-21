@@ -6,7 +6,8 @@ Future<T?> showBar<T>(BuildContext context, String messageText,
     Duration? duration =
         const Duration(seconds: 1), // pass explicitly by null to make the duration indefinite
     bool isDismissible = true,
-    String? titleText}) async {
+    String? titleText,
+    bool isError = false}) async {
   final bar = Flushbar<T>(
     boxShadows: [
       BoxShadow(
@@ -33,6 +34,8 @@ Future<T?> showBar<T>(BuildContext context, String messageText,
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontSize: 16,
+            color: isError ? Theme.of(context).colorScheme.error : null,
+            decoration: TextDecoration.none,
           ),
     ),
     duration: duration,

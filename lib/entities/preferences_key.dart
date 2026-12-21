@@ -3,6 +3,7 @@ import "package:cw_core/wallet_type.dart";
 class PreferencesKey {
   static const currentWalletType = 'current_wallet_type';
   static const currentWalletName = 'current_wallet_name';
+  static const multisigSelectedGroup = 'multisig_selected_group';
   static const accountsHomePromoDismissed = 'accounts_home_promo_dismissed';
   static String educationDismissed(String educationId) => "education_dismissed_$educationId";
   static const currentNodeIdKey = 'current_node_id';

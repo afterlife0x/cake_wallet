@@ -7,6 +7,7 @@ import "package:cake_wallet/generated/i18n.dart";
 import "package:cake_wallet/new-ui/modal_navigator.dart";
 import "package:cake_wallet/new-ui/pages/coin_control_page.dart";
 import "package:cake_wallet/new-ui/widgets/receive_page/receive_top_bar.dart";
+import "package:cake_wallet/core/guardian_recovery/guardian_support.dart";
 import "package:cake_wallet/routes.dart";
 import "package:cake_wallet/src/widgets/cake_image_widget.dart";
 import "package:cake_wallet/src/widgets/new_list_row/new_list_section.dart";
@@ -22,6 +23,7 @@ import "package:modal_bottom_sheet/modal_bottom_sheet.dart";
 bool _alwaysVisible(DashboardViewModel _) => true;
 
 bool _hasLightning(DashboardViewModel vm) => vm.hasLightning;
+bool _supportsGuardians(DashboardViewModel vm) => supportsGuardians(vm.wallet);
 
 bool _hasSilentPayments(DashboardViewModel vm) => vm.hasSilentPayments;
 
@@ -170,6 +172,14 @@ class SettingsPageSectionsResolver {
           'assets/new-ui/settings_row_icons/seed.svg',
           strings.recovery_and_keys,
           Routes.showKeysDisclaimer,
+        ),
+        SettingsListItem(
+          'assets/new-ui/settings_row_icons/guardians.svg',
+          S.current.guardians,
+          Routes.guardianBackup,
+          requireAuth: true,
+          use2fa: (vm) => vm.settingsStore.shouldRequireTOTP2FAForAllSecurityAndBackupSettings,
+          condition: _supportsGuardians,
         ),
         SettingsListItem(
           'assets/new-ui/settings_row_icons/other.svg',

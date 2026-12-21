@@ -114,25 +114,26 @@ class WalletRestorePage extends BasePage {
                       },
                     ),
                     SizedBox(height: 16),
-                    PrimaryButton(
-                      key: ValueKey('wallet_restore_advanced_settings_button_key'),
-                      onPressed: () {
-                        Navigator.of(context).pushNamed(
-                          Routes.advancedPrivacySettings,
-                          arguments: {
-                            'isFromRestore': true,
-                            'type': walletRestoreViewModel.type,
-                            'useTestnet': walletRestoreViewModel.useTestnet,
-                            'toggleTestnet': walletRestoreViewModel.toggleUseTestnet,
-                            'zcashNetwork': walletRestoreViewModel.zcashNetwork,
-                            'setZcashNetwork': walletRestoreViewModel.setZcashNetwork,
-                          },
-                        );
-                      },
-                      text: S.of(context).advanced_settings,
-                      color: Theme.of(context).colorScheme.surfaceContainer,
-                      textColor: Theme.of(context).colorScheme.onSecondaryContainer,
-                    ),
+                    if (walletRestoreViewModel.restoredWallet?.fromGuardians != true)
+                      PrimaryButton(
+                        key: ValueKey('wallet_restore_advanced_settings_button_key'),
+                        onPressed: () {
+                          Navigator.of(context).pushNamed(
+                            Routes.advancedPrivacySettings,
+                            arguments: {
+                              'isFromRestore': true,
+                              'type': walletRestoreViewModel.type,
+                              'useTestnet': walletRestoreViewModel.useTestnet,
+                              'toggleTestnet': walletRestoreViewModel.toggleUseTestnet,
+                              'zcashNetwork': walletRestoreViewModel.zcashNetwork,
+                              'setZcashNetwork': walletRestoreViewModel.setZcashNetwork,
+                            },
+                          );
+                        },
+                        text: S.of(context).advanced_settings,
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        textColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                      ),
                     SizedBox(height: 8),
                     Observer(
                       builder: (context) {
@@ -196,6 +197,23 @@ class WalletRestorePage extends BasePage {
 
   Map<String, dynamic> _credentials() {
     final credentials = <String, dynamic>{};
+
+    final recovered = walletRestoreViewModel.restoredWallet;
+    if (recovered != null && recovered.fromGuardians) {
+      final name = recovered.restoreMode == WalletRestoreMode.seed
+          ? walletRestoreFromSeedFormKey.currentState!.nameTextEditingController.text
+          : walletRestoreFromKeysFormKey.currentState!.nameTextEditingController.text;
+      return {
+        'name': name,
+        'height': recovered.height,
+        'walletType': recovered.type,
+        'derivationInfo': derivationInfo,
+        'seed': recovered.mnemonicSeed,
+        'address': recovered.address,
+        'viewKey': recovered.viewKey,
+        'spendKey': recovered.spendKey,
+      };
+    }
 
     if (walletRestoreViewModel.mode == WalletRestoreMode.seed) {
       credentials['seed'] =
@@ -475,6 +493,31 @@ class _WalletRestorePageBodyState extends State<_WalletRestorePageBody>
 
   @override
   Widget build(BuildContext context) {
+    final recovery = walletRestoreViewModel.restoredWallet;
+    if (recovery != null && recovery.fromGuardians) {
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (recovery.address != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(S.of(context).guardian_verify_address),
+                    SelectableText(recovery.address!),
+                  ],
+                ),
+              ),
+            if (recovery.restoreMode == WalletRestoreMode.keys)
+              _buildWalletRestoreFromKeysTab()
+            else
+              _buildWalletRestoreFromSeedTab(),
+          ],
+        ),
+      );
+    }
     return Container(
       child: Column(
         children: [

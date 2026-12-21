@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CakeWidgetAppGroup</key>
+	<string>$(CAKE_WIDGET_APP_GROUP)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -444,7 +446,7 @@
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>We need access to Bluetooth in order to connect to your hardware wallet when needed</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>We need access to Bluetooth in order to connect to your hardware wallet when needed</string>
+	<string>Used to connect to your hardware wallet, and directly to a nearby phone when you share or receive a Guardian, or create or sign with a multisig group.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
@@ -493,5 +495,13 @@
         </array>
        </dict>
      </dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Used to connect directly to a nearby phone when you share or receive a Guardian, or create or sign with a multisig group. That connection stays on your local network.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_cake-nearby._tcp</string>
+		<string>_cake-link-v1._tcp</string>
+		<string>_cake-nearby._udp</string>
+	</array>
 </dict>
 </plist>

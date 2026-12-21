@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cake_multisig/multisig_app.dart';
 import 'package:cake_wallet/generated/i18n.dart';
+import 'package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_switcher.dart';
+import 'package:cake_wallet/new-ui/widgets/coins_page/multisig/multisig_sync_bar.dart';
 import 'package:cake_wallet/new-ui/widgets/coins_page/top_bar_widget/chain_icon.dart';
 import 'package:cake_wallet/new-ui/widgets/coins_page/top_bar_widget/lightning_switcher.dart';
 import 'package:cake_wallet/new-ui/widgets/coins_page/top_bar_widget/sync_bar.dart';
@@ -19,10 +22,21 @@ class TopBar extends StatefulWidget {
     required this.onLightningSwitchPress,
     required this.dashboardViewModel,
     required this.onSettingsButtonPress,
+    this.multisigMode = false,
+    this.onMultisigSwitchPress,
+    this.multisig,
     super.key,
   });
 
   final VoidCallback onLightningSwitchPress;
+
+  /// Shows the Monero/multisig switcher in place of the chain icon.
+  final VoidCallback? onMultisigSwitchPress;
+  final bool multisigMode;
+
+  /// The multisig groups, while [multisigMode]: the bar then shows the
+  /// selected group's name and sync, as it shows the wallet's.
+  final MultisigDashboard? multisig;
   final VoidCallback onSettingsButtonPress;
   final DashboardViewModel dashboardViewModel;
 
@@ -38,6 +52,8 @@ class _TopBarState extends State<TopBar> {
   ReactionDisposer? _statusReactionDisposer;
 
   bool get replacesWalletName {
+    // The sync bar is about the wallet, not its multisig groups.
+    if (widget.multisigMode) return false;
     final status = widget.dashboardViewModel.status.runtimeType;
     if (status == SyncedSyncStatus) {
       return showSyncedMessage;
@@ -116,6 +132,14 @@ class _TopBarState extends State<TopBar> {
             lightningMode: widget.dashboardViewModel.lightningMode,
             onLightningSwitchPress: widget.onLightningSwitchPress,
           )
+              : widget.onMultisigSwitchPress != null
+              ? MultisigSwitcher(
+            multisigMode: widget.multisigMode,
+            onPressed: widget.onMultisigSwitchPress!,
+            // The wallet's own sync, as ChainIcon shows it.
+            walletSyncProgress: widget.multisigMode ? null : _walletSyncProgress(),
+            walletJustSynced: !widget.multisigMode && showSyncedMessage,
+          )
               : ChainIcon(
             iconPath: widget.dashboardViewModel.wallet.currency.flatIconPath ?? "",
             dashboardViewModel: widget.dashboardViewModel,
@@ -125,7 +149,12 @@ class _TopBarState extends State<TopBar> {
           Expanded(
             child: SizedBox(
               height: 36,
-              child: AnimatedSwitcher(
+              child: widget.multisigMode && widget.multisig != null
+                  ? ListenableBuilder(
+                      listenable: widget.multisig!,
+                      builder: (context, _) => _multisigStatus(widget.multisig!),
+                    )
+                  : AnimatedSwitcher(
                 duration: const Duration(milliseconds: 150),
                 reverseDuration: Duration.zero,
                 layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -177,6 +206,49 @@ class _TopBarState extends State<TopBar> {
       ),
     ),
   );
+
+  /// The wallet's sync progress while ChainIcon would show its ring, else
+  /// null.
+  double? _walletSyncProgress() {
+    final progress = widget.dashboardViewModel.status.progress();
+    final done = !showSyncedMessage && (!widget.dashboardViewModel.isSyncHeavy || progress >= 1);
+    return done ? null : progress;
+  }
+
+  /// The selected group's name, or its sync while that matters (syncing,
+  /// failed, or "Synced" for a moment), as the bar does for a wallet.
+  Widget _multisigStatus(MultisigDashboard multisig) {
+    final group = multisig.selected;
+    final state = group == null ? null : multisig.syncStateOf(group.id);
+    final at = state?.at;
+    final showBar = state != null &&
+        switch (state.phase) {
+          MultisigSyncPhase.synced =>
+            at != null && DateTime.now().difference(at) < MultisigDashboard.syncedNotice,
+          _ => true,
+        };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 150),
+      reverseDuration: Duration.zero,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previousChildren, if (currentChild != null) currentChild],
+      ),
+      child: showBar
+          ? MultisigSyncBar(key: ValueKey(state.phase), state: state)
+          : Row(
+              key: const ValueKey("name"),
+              children: [
+                Expanded(
+                  child: WalletInfoBar(
+                    name: group?.name ?? S.of(context).multisig,
+                    hardwareWalletType: null,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 
   //FIXME remove after this gets fixed flutter-side
   double _additionalTopPadding(BuildContext context) {

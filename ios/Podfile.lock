@@ -3,6 +3,10 @@ PODS:
     - Flutter
   - breez_sdk_spark_flutter (0.23.0):
     - Flutter
+  - cake_multisig (0.1.0):
+    - Flutter
+  - cake_nearby (0.1.0):
+    - Flutter
   - connectivity_plus (0.0.1):
     - Flutter
   - CryptoSwift (1.8.4)
@@ -72,6 +76,8 @@ PODS:
   - flutter_secure_storage (6.0.0):
     - Flutter
   - fluttertoast (0.0.2):
+    - Flutter
+  - guardian_transfer (0.1.0):
     - Flutter
   - image_picker_ios (0.0.1):
     - Flutter
@@ -154,6 +160,8 @@ PODS:
 DEPENDENCIES:
   - bitbox_flutter (from `.symlinks/plugins/bitbox_flutter/ios`)
   - breez_sdk_spark_flutter (from `.symlinks/plugins/breez_sdk_spark_flutter/ios`)
+  - cake_multisig (from `.symlinks/plugins/cake_multisig/ios`)
+  - cake_nearby (from `.symlinks/plugins/cake_nearby/ios`)
   - connectivity_plus (from `.symlinks/plugins/connectivity_plus/ios`)
   - CryptoSwift
   - cw_decred (from `.symlinks/plugins/cw_decred/ios`)
@@ -172,6 +180,7 @@ DEPENDENCIES:
   - flutter_native_splash (from `.symlinks/plugins/flutter_native_splash/ios`)
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - fluttertoast (from `.symlinks/plugins/fluttertoast/ios`)
+  - guardian_transfer (from `.symlinks/plugins/guardian_transfer/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - in_app_review (from `.symlinks/plugins/in_app_review/ios`)
   - integration_test (from `.symlinks/plugins/integration_test/ios`)
@@ -211,6 +220,10 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/bitbox_flutter/ios"
   breez_sdk_spark_flutter:
     :path: ".symlinks/plugins/breez_sdk_spark_flutter/ios"
+  cake_multisig:
+    :path: ".symlinks/plugins/cake_multisig/ios"
+  cake_nearby:
+    :path: ".symlinks/plugins/cake_nearby/ios"
   connectivity_plus:
     :path: ".symlinks/plugins/connectivity_plus/ios"
   cw_decred:
@@ -245,6 +258,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/flutter_secure_storage/ios"
   fluttertoast:
     :path: ".symlinks/plugins/fluttertoast/ios"
+  guardian_transfer:
+    :path: ".symlinks/plugins/guardian_transfer/ios"
   image_picker_ios:
     :path: ".symlinks/plugins/image_picker_ios/ios"
   in_app_review:
@@ -293,6 +308,8 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   bitbox_flutter: 9505732798041c413152669751beeaecc5fe400f
   breez_sdk_spark_flutter: f02552ffcff6012e5a4849517d78376ad1046250
+  cake_multisig: ee768641dd61326e18b270142eca6a574209fc65
+  cake_nearby: 2288ebe80cf39028d55a1df5128de9b8c717b045
   connectivity_plus: cb623214f4e1f6ef8fe7403d580fdad517d2f7dd
   CryptoSwift: e64e11850ede528a02a0f3e768cec8e9d92ecb90
   cw_decred: a02cf30175a46971c1e2fa22c48407534541edc6
@@ -313,6 +330,7 @@ SPEC CHECKSUMS:
   flutter_native_splash: c32d145d68aeda5502d5f543ee38c192065986cf
   flutter_secure_storage: 2c2ff13db9e0a5647389bff88b0ecac56e3f3418
   fluttertoast: 2c67e14dce98bbdb200df9e1acf610d7a6264ea1
+  guardian_transfer: ab5bf469a9cb710c377cd14c42ab575c75fabd9c
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
   in_app_review: 7dd1ea365263f834b8464673f9df72c80c17c937
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
