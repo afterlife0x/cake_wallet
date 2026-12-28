@@ -24,6 +24,13 @@ part 'guardian_backup_view_model.g.dart';
 /// Custody fields of one Guardian, see [GuardianBackupViewModelBase.custodySnapshot].
 typedef GuardianCustodySnapshot = ({String? offer, String? proof, bool confirmed, bool delivered});
 
+/// Files that could not be imported, by the name shown to the user.
+final class GuardianImportException implements Exception {
+  const GuardianImportException(this.causes);
+
+  final Map<String, Object> causes;
+}
+
 /// Steps of handing one Guardian to a Cupcake custodian.
 enum CupcakeStep { invite, reply, deliver, receipt, complete }
 
@@ -151,16 +158,23 @@ abstract class GuardianBackupViewModelBase with Store {
     error = null;
     try {
       await task();
-    } on CorruptShareException {
-      error = S.current.guardian_error_corrupt_share;
-    } on FormatException {
-      error = S.current.guardian_error_incompatible_share;
-    } catch (_) {
-      error = S.current.guardian_error_operation_failed;
+    } catch (failure) {
+      error = _describe(failure);
     } finally {
       busy = false;
     }
   }
+
+  static String _describe(Object failure) => switch (failure) {
+        GuardianImportException(:final causes) => [
+            for (final entry in causes.entries) '${entry.key}: ${_describe(entry.value)}'
+          ].join('\n'),
+        CorruptShareException() => S.current.guardian_error_corrupt_share,
+        IncompatibleSharesException() => S.current.guardian_error_other_backup,
+        IdentityMismatch() => S.current.guardian_error_shares_do_not_fit,
+        FormatException() => S.current.guardian_error_incompatible_share,
+        _ => S.current.guardian_error_operation_failed,
+      };
 
   @action
   Future<void> init() async {
@@ -376,16 +390,18 @@ abstract class GuardianBackupViewModelBase with Store {
       if (bytes.length > GuardianShareFile.maxPlaintextBytes) throw const FormatException();
       final candidate = RecoveryShare.fromBytes(bytes);
       next = candidate;
-      if (candidate.threshold < 3 ||
-          utf8.encode(candidate.userLabel).length > maxLabelBytes ||
-          ![...shares, ...batch].every(
-            (s) =>
-                s.userLabel == candidate.userLabel &&
-                s.threshold == candidate.threshold &&
-                s.totalShares == candidate.totalShares &&
-                s.shareIndex != candidate.shareIndex,
-          )) {
-        throw const FormatException('Duplicate or incompatible share.');
+      final imported = [...shares, ...batch];
+      if (candidate.threshold < 3 || utf8.encode(candidate.userLabel).length > maxLabelBytes) {
+        throw const FormatException('Unsupported share.');
+      }
+      if (imported.any((s) =>
+          s.userLabel != candidate.userLabel ||
+          s.threshold != candidate.threshold ||
+          s.totalShares != candidate.totalShares)) {
+        throw IncompatibleSharesException(imported.length);
+      }
+      if (imported.any((s) => s.shareIndex == candidate.shareIndex)) {
+        throw const FormatException('Duplicate share.');
       }
       batch.add(candidate);
       next = null;
@@ -429,21 +445,28 @@ abstract class GuardianBackupViewModelBase with Store {
     if (!_disposed) _importPassphrase = passphrase;
   }
 
-  /// Reconstructs the wallet. The shares are consumed; the returned wallet
-  /// keeps serialized copies until its Guardian archive is written.
-  Future<RestoredWallet> recover() async {
+  /// Reconstructs the wallet, even if some of the imported shares were changed. The
+  /// shares stay here until it works, so that a wrong one does not make the user
+  /// collect the others again. `rejected` holds the indexes that do not fit. The
+  /// returned wallet keeps serialized copies of the others until its Guardian archive
+  /// is written.
+  Future<({RestoredWallet wallet, List<int> rejected})> recover() async {
     final archivedShares = <Uint8List>[];
     var transferred = false;
     try {
       for (final share in shares) {
         archivedShares.add(share.toBytes());
       }
+      final indexes = [for (final share in shares) share.shareIndex];
       final recoveredThreshold = shares.first.threshold;
       final recoveredTotal = shares.first.totalShares;
-      final material = await GuardianKeys.recover(shares.toList())
-          .whenComplete(() => runInAction(shares.clear));
+      final (keys: material, :rejected) = await GuardianKeys.recoverTolerant(archivedShares);
       final type = material.seed == null ? WalletType.monero : WalletType.zcash;
       if (!availableWalletTypes.contains(type)) throw UnsupportedError('Wallet type unavailable');
+      // The archive of the restored wallet must not hand out a wrong share again.
+      for (var i = indexes.length - 1; i >= 0; i--) {
+        if (rejected.contains(indexes[i])) zeroize(archivedShares.removeAt(i));
+      }
       final restored = RestoredWallet(
         type: type,
         restoreMode: material.seed == null ? WalletRestoreMode.keys : WalletRestoreMode.seed,
@@ -456,8 +479,14 @@ abstract class GuardianBackupViewModelBase with Store {
         guardianThreshold: recoveredThreshold,
         guardianTotal: recoveredTotal,
       );
+      runInAction(() {
+        for (final share in shares) {
+          share.dispose();
+        }
+        shares.clear();
+      });
       transferred = true;
-      return restored;
+      return (wallet: restored, rejected: rejected);
     } finally {
       if (!transferred) {
         for (final bytes in archivedShares) {

@@ -64,11 +64,21 @@ reconstructs a wallet: it stores and returns one encrypted share.
 
 Each of the 32 secret bytes is shared with an independent random polynomial of
 degree `t - 1` over GF(256) (modulus `0x11b`). Coefficients come from
-`Random.secure()`, x-values are `1..n`, evaluation uses Horner's method and
-reconstruction uses Lagrange interpolation at zero. `combineShares` checks
-every supplied share, including those beyond the threshold, against the same
-polynomial, rejects duplicate indexes and mismatched labels, thresholds or
-counts, and consumes (wipes) every share object even on failure.
+`Random.secure()` combined with an HMAC of the secret, x-values are `1..n`,
+evaluation uses Horner's method and reconstruction uses Lagrange interpolation
+at zero. Before the secret is wiped, the engine rebuilds it from the new shares
+and checks its identity with the same function that a recovery uses.
+`packages/threshold_recovery` is an exact copy of the
+[SDK repository](https://github.com/afterlife0x/threshold_recovery): the tree
+hash of the folder is the tree hash of the commit it came from.
+
+`combineShares` checks every supplied share, including those beyond the
+threshold, against the same polynomial, rejects duplicate indexes and mismatched
+labels, thresholds or counts, and consumes (wipes) every share object even on
+failure. The local archive uses it, because all its shares must be right.
+
+`combineRobust` serves the recovery of a wallet. It looks for enough shares that
+together give the identity of the label and names the ones that do not fit.
 
 ### 3.2 Wallet secret and identity
 
@@ -86,7 +96,12 @@ platform restriction; it cannot be renamed without breaking those shares.
 `setId` (16 random bytes) separates two Guardian sets of the same wallet.
 
 Recovery returns wallet material only after the commitment matches. A valid
-Shamir reconstruction from substituted shares is therefore rejected. Monero
+Shamir reconstruction from substituted shares is therefore rejected.
+`GuardianKeys.recoverTolerant` then keeps looking, in its own isolate: with `t`
+good shares the wallet is recovered, the user learns which shares do not fit, and
+the new archive leaves those out. With fewer, the imported shares stay on screen so
+that the user can add another one. A share that does not fit is a hint and not a
+proof against its guardian. Monero
 recovery additionally shows the address so the user can compare it with a
 trusted copy before restoring.
 
@@ -174,6 +189,8 @@ engine.
   is a clear share; the export dialog says so.
 - The CakeShare checksum is not a signature. Authenticity comes from the
   identity commitment checked at recovery.
+- The label is public and not authenticated by itself. Shares with another label
+  are refused on import, so a guardian who changes it is noticed there.
 - A holder of one Monero share who already knows the owner's address can
   confirm that the share belongs to that address through the commitment.
 - A recovery request carries no identity. A custodian must recognize the owner
@@ -226,7 +243,8 @@ text of the image passed as its argument.
 
 The suite covers 3-of-5 recovery for Monero and 12/24-word Zcash, recovery from
 an encrypted file plus a raw file plus an encrypted QR with different
-passphrases through the real screen, wrong and damaged passphrases, legacy
+passphrases through the real screen, recovery through the real screen with a
+damaged and a forged file among the good ones, wrong and damaged passphrases, legacy
 formats, truncation, extra and incompatible shares, commitment failures,
 archive storage, the custody protocol in Dart and Swift, and the Cupcake session
 timeout.

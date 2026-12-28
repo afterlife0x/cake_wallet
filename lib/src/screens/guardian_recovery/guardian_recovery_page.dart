@@ -471,6 +471,16 @@ class _GuardianBodyState extends State<_GuardianBody> {
 
   Future<void> _importShares(bool qr) async {
     final batch = <CakeShare>[];
+    final failed = <String, Object>{};
+    // A file that fails must not keep the others out.
+    Future<void> tryImport(Uint8List bytes, String source) async {
+      try {
+        await _importPayload(bytes, source, batch);
+      } on Exception catch (error) {
+        failed[source] = error;
+      }
+    }
+
     try {
       if (qr) {
         final scanned = await _readGuardianQr();
@@ -490,13 +500,12 @@ class _GuardianBodyState extends State<_GuardianBody> {
         try {
           for (var i = 0; i < files.length; i++) {
             if (!mounted) return;
-            await _importPayload(
+            await tryImport(
                 files[i],
                 files.length == 1
                     ? S.current.guardian_this_file
                     : S.current.guardian_file_of(
-                        (i + 1).toString(), files.length.toString()),
-                batch);
+                        (i + 1).toString(), files.length.toString()));
           }
         } finally {
           for (final bytes in files) {
@@ -512,13 +521,14 @@ class _GuardianBodyState extends State<_GuardianBody> {
           if (item.path == null ||
               !item.name.toLowerCase().endsWith('.cake') ||
               item.size > GuardianShareFile.maxEncryptedBytes) {
-            throw const FormatException();
+            failed[item.name] = const FormatException();
+            continue;
           }
           final handle = await File(item.path!).open();
           try {
             final bytes = await handle.read(GuardianShareFile.maxEncryptedBytes + 1);
             try {
-              await _importPayload(bytes, item.name, batch);
+              await tryImport(bytes, item.name);
             } finally {
               zeroize(bytes);
             }
@@ -527,8 +537,9 @@ class _GuardianBodyState extends State<_GuardianBody> {
           }
         }
       }
+      if (failed.isNotEmpty) throw GuardianImportException(failed);
     } finally {
-      // Keep every share that was already validated, even if a later file
+      // Keep every share that was already validated, even if another file
       // fails, so the user does not have to import and unlock it again.
       if (mounted) vm.commitImported(batch);
       for (final s in batch) {
@@ -538,7 +549,18 @@ class _GuardianBodyState extends State<_GuardianBody> {
   }
 
   Future<void> _recover() async {
-    final restored = await vm.recover();
+    final (wallet: restored, :rejected) = await vm.recover();
+    if (rejected.isNotEmpty && mounted) {
+      await showPopUp<void>(
+        context: context,
+        builder: (dialog) => AlertWithOneAction(
+          alertTitle: S.of(dialog).guardian_rejected_title,
+          alertContent: S.of(dialog).guardian_rejected_shares(rejected.join(', ')),
+          buttonText: S.of(dialog).ok,
+          buttonAction: () => Navigator.of(dialog).pop(),
+        ),
+      );
+    }
     if (!mounted) {
       restored.clearGuardianShares();
       return;
