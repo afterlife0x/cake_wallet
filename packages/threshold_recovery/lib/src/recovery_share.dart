@@ -1,4 +1,4 @@
-part of "../engine.dart";
+part of "engine.dart";
 
 final class RecoveryShare {
   final int formatVersion = 1;
@@ -6,15 +6,16 @@ final class RecoveryShare {
   final int threshold;
   final int totalShares;
   final String userLabel;
-  final _bytes = Uint8List(32);
-  final _checksum = Uint8List(32);
-  bool _disposed = false;
+  final Uint8List _bytes;
+  final Uint8List _checksum;
   RecoveryShare._(
     this.shareIndex,
     this.threshold,
     this.totalShares,
     this.userLabel,
-  );
+    _Allocate allocate,
+  )   : _bytes = allocate(32),
+        _checksum = allocate(32);
 
   /// Defensive copies. The caller owns and wipes them.
   Uint8List get shareBytes => Uint8List.fromList(_bytes);
@@ -23,7 +24,6 @@ final class RecoveryShare {
   void dispose() {
     memory.zeroize(_bytes);
     memory.zeroize(_checksum);
-    _disposed = true;
   }
 
   void _header(Uint8List out) {
@@ -34,48 +34,60 @@ final class RecoveryShare {
   }
 
   void _hashInto(Uint8List output) {
-    final label = utf8.encode(userLabel);
-    final input = Uint8List(4 + label.length + 32);
-    try {
-      _header(input);
-      input.setAll(4, label);
-      input.setAll(4 + label.length, _bytes);
-      output.setAll(0, sha256.convert(input).bytes);
-    } finally {
-      memory.zeroize(input);
-    }
+    final header = Uint8List(4);
+    _header(header);
+    sha256([header, utf8.encode(userLabel), _bytes], output);
   }
 
-  void _validate() {
-    if (_disposed) throw CorruptShareException();
+  /// False for a disposed share too: no digest is all zeros.
+  bool get _intact {
     final digest = Uint8List(32);
+    _hashInto(digest);
+    return _equal(digest, _checksum);
+  }
+
+  /// Shares that may be combined. Other backups can carry the same values.
+  bool _sameSet(RecoveryShare other) =>
+      formatVersion == other.formatVersion &&
+      threshold == other.threshold &&
+      totalShares == other.totalShares &&
+      userLabel == other.userLabel;
+
+  bool _sameAs(RecoveryShare other) =>
+      _sameSet(other) &&
+      shareIndex == other.shareIndex &&
+      _equal(_bytes, other._bytes);
+
+  bool _survivesSerialization() {
+    final file = _write(memory.secretBuffer);
     try {
-      _hashInto(digest);
-      if (!_equal(digest, _checksum)) throw CorruptShareException();
+      final copy = RecoveryShare._parse(file, memory.secretBuffer);
+      final same = copy._sameAs(this);
+      copy.dispose();
+      return same;
     } finally {
-      memory.zeroize(digest);
+      memory.zeroize(file);
     }
   }
 
-  Uint8List toBytes() {
-    _validate();
+  Uint8List toBytes() => _write(Uint8List.new);
+
+  Uint8List _write(_Allocate allocate) {
+    if (!_intact) throw const CorruptShareException();
     final label = utf8.encode(userLabel);
-    final out = Uint8List(70 + label.length);
-    var transferred = false;
-    try {
-      _header(out);
-      ByteData.sublistView(out).setUint16(4, label.length, Endian.big);
-      out.setAll(6, label);
-      out.setAll(6 + label.length, _bytes);
-      out.setAll(38 + label.length, _checksum);
-      transferred = true;
-      return out;
-    } finally {
-      if (!transferred) memory.zeroize(out);
-    }
+    final out = allocate(70 + label.length);
+    _header(out);
+    ByteData.sublistView(out).setUint16(4, label.length, Endian.big);
+    out.setAll(6, label);
+    out.setAll(6 + label.length, _bytes);
+    out.setAll(38 + label.length, _checksum);
+    return out;
   }
 
-  factory RecoveryShare.fromBytes(Uint8List bytes) {
+  factory RecoveryShare.fromBytes(Uint8List bytes) =>
+      RecoveryShare._parse(bytes, Uint8List.new);
+
+  factory RecoveryShare._parse(Uint8List bytes, _Allocate allocate) {
     if (bytes.length < 70 || bytes[0] != 1) {
       throw const FormatException("Invalid share header");
     }
@@ -94,12 +106,13 @@ final class RecoveryShare {
     } on FormatException {
       throw const FormatException("Invalid UTF-8 label");
     }
-    final share = RecoveryShare._(bytes[1], bytes[2], bytes[3], label);
+    final share =
+        RecoveryShare._(bytes[1], bytes[2], bytes[3], label, allocate);
     var transferred = false;
     try {
       share._bytes.setRange(0, 32, bytes, 6 + size);
       share._checksum.setRange(0, 32, bytes, 38 + size);
-      share._validate();
+      if (!share._intact) throw const CorruptShareException();
       transferred = true;
       return share;
     } finally {

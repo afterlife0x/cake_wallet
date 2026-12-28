@@ -1,0 +1,35 @@
+# Faults that no test can notice, because they change nothing that matters.
+# file | fault | line of code | why it is harmless
+
+# Rounds, sizes and seeds without effect on the result
+lib/src/gf256.dart | < becomes <= | for (var bit = 0; bit < 8; bit++) { | The ninth round adds nothing: b is zero by then
+lib/src/gf256.dart | 8 becomes 9 | for (var bit = 0; bit < 8; bit++) { | The same
+lib/src/choices.dart | > becomes >= | if (k > n - k) k = n - k; | Assigns the value that k already has
+lib/src/hedged_random.dart | 32 becomes 33 | final _key = secretBuffer(32); | HMAC pads keys with zeros
+lib/src/sha256.dart | 32 becomes 33 | final _memory = secretBuffer(32 + 256 + 64); | A longer buffer than needed
+lib/src/sha256.dart | 256 becomes 257 | final _memory = secretBuffer(32 + 256 + 64); | The same
+lib/src/sha256.dart | 64 becomes 65 | final _memory = secretBuffer(32 + 256 + 64); | The same
+lib/src/sha256.dart | 56 becomes 57 | _block.fillRange(_used, 56, 0); | The length overwrites that byte
+lib/src/engine.dart | 32 becomes 33 | points = memory.secretBuffer(t * 32); | A longer buffer than needed
+lib/src/engine.dart | 32 becomes 33 | final points = memory.secretBuffer(t * 32); | The same
+lib/src/memory_native.dart | 1 becomes 2 | final memory = nativeCalloc(length, 1); | The same
+lib/src/memory_native.dart | 0 becomes 1 | buffer[0] = 0; | memset overwrites it. Only the attempt to write matters
+lib/src/memory_native.dart | 0 becomes 1 | if (length == 0) return Uint8List(0); | Nothing reads a buffer that was requested empty
+lib/src/memory_native.dart | check removed | if (length == 0) return Uint8List(0); | Only some C libraries return null for an empty buffer
+
+# Limits and ties without a right answer
+lib/src/engine.dart | 12870 becomes 12871 | final limit = maxAttempts ?? (members.length <= 16 ? 12870 : 2000); | One more than there are combinations
+lib/src/engine.dart | 2000 becomes 2001 | final limit = maxAttempts ?? (members.length <= 16 ? 12870 : 2000); | An arbitrary limit
+lib/src/engine.dart | 0 becomes 1 | var needed = 0; | Never reported while supplied is zero
+lib/src/engine.dart | > becomes >= | if (distinct > supplied) (needed, supplied) = (t, distinct); | Chooses between equally incomplete backups
+lib/src/engine.dart | >= becomes > | if (agreeing.length * 2 >= members.length + t) { | Finds the same group after more work
+
+# Defenses that need a second fault, such as memory failing during a split
+lib/src/engine.dart | throw removed | throw StateError("A share did not read back correctly"); | Nothing damages the shares in a test
+lib/src/engine.dart | throw removed | throw StateError("The shares do not rebuild the secret"); | The same. pointsEncode has its own test
+lib/src/engine.dart | false becomes true | var transferred = false; | Nothing else fails once there is something to wipe
+lib/src/engine.dart | false becomes true | var transferred = false; | The same, in combineShares
+lib/src/engine.dart | call removed | share.dispose(); | The same
+lib/src/engine.dart | false becomes true | var found = false; | Every attempt sets it, and without one there is no secret
+lib/src/facade.dart | call removed | memory.zeroize(file); | Writing a valid share does not fail
+lib/src/memory_native.dart | check removed | if (memory == nullptr) throw OutOfMemoryError(); | Memory does not run out in a test

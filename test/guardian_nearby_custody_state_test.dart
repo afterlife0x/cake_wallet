@@ -51,7 +51,7 @@ void main() {
     final wallet = _Wallet();
     final vm = GuardianBackupViewModel(wallet: wallet);
     final created = await const CakeRecoveryEngine().splitSecret(
-        secret: Uint8List(32), threshold: 3, totalShares: 5, userLabel: 'test');
+        secret: Uint8List(32)..[0] = 1, threshold: 3, totalShares: 5, userLabel: 'test');
     wallet.creation = Future.value(created);
     final pending = vm.createShares();
     vm.dispose();
