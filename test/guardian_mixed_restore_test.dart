@@ -18,6 +18,7 @@ import 'package:cake_wallet/themes/utils/theme_list.dart';
 import 'package:cake_wallet/src/screens/guardian_recovery/guardian_recovery_page.dart';
 import 'package:cake_wallet/view_model/guardian_backup_view_model.dart';
 import 'package:cake_wallet/view_model/restore/restore_wallet.dart';
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,17 @@ class _FakeFilePicker extends FilePicker with MockPlatformInterfaceMixin {
     bool readSequential = false,
   }) async =>
       FilePickerResult(files);
+}
+
+/// PBKDF2 and recovery run as real async work; pump until the expected UI appears.
+Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
+  // Bounded by wall time, not iterations, so a loaded CI machine still passes.
+  final deadline = DateTime.now().add(const Duration(minutes: 2));
+  while (finder.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(finder, findsOneWidget);
 }
 
 void main() {
@@ -207,16 +219,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('If a share is protected, Cake asks for its passphrase.'), findsOneWidget);
 
-    // PBKDF2 runs as real async work; pump until the expected UI appears.
-    Future<void> pumpUntil(Finder finder) async {
-      // Bounded by wall time, not iterations, so a loaded CI machine still passes.
-      final deadline = DateTime.now().add(const Duration(minutes: 2));
-      while (finder.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(finder, findsOneWidget);
-    }
+    Future<void> pumpUntil(Finder finder) => _pumpUntil(tester, finder);
 
     // 1. Encrypted file: the passphrase field appears, naming the file.
     await tester.tap(find.text('Choose .cake files'));
@@ -265,6 +268,109 @@ void main() {
     expect(wallet.spendKey, '01${'00' * 31}');
     expect(wallet.height, 3141592);
     expect(wallet.guardianShares, hasLength(3));
+    wallet.clearGuardianShares();
+  });
+
+  testWidgets('a damaged and a forged file do not stop the recovery', (tester) async {
+    late Directory dir;
+    await tester.runAsync(() async {
+      dir = await Directory.systemTemp.createTemp('guardian-forged-');
+      final shares = await GuardianKeys.split(
+          threshold: 3,
+          count: 5,
+          height: 7,
+          moneroSpend: '01${'00' * 31}',
+          moneroAddress: address);
+      for (final share in shares) {
+        final bytes = share.toBytes();
+        final value = bytes.length - 64;
+        // Share 2 comes from a guardian who changed it and repaired the checksum.
+        if (share.shareIndex == 2) {
+          bytes[value] ^= 1;
+          final checked = [...bytes.take(4), ...bytes.sublist(6, value + 32)];
+          bytes.setAll(value + 32, sha256.convert(checked).bytes);
+        }
+        if (share.shareIndex == 3) bytes[value] ^= 1;
+        await File('${dir.path}/guardian-${share.shareIndex}.cake').writeAsBytes(bytes);
+        share.dispose();
+      }
+      // File 6 is share 5 of another backup of the same wallet, with the same numbers.
+      final others = await GuardianKeys.split(
+          threshold: 3,
+          count: 5,
+          height: 7,
+          moneroSpend: '01${'00' * 31}',
+          moneroAddress: address);
+      await File('${dir.path}/guardian-6.cake').writeAsBytes(others.last.toBytes());
+      for (final share in others) {
+        share.dispose();
+      }
+    });
+    addTearDown(() => dir.deleteSync(recursive: true));
+    void offer(List<int> indexes) => FilePicker.platform = _FakeFilePicker([
+          for (final i in indexes)
+            PlatformFile(
+                name: 'guardian-$i.cake',
+                path: '${dir.path}/guardian-$i.cake',
+                size: File('${dir.path}/guardian-$i.cake').lengthSync()),
+        ]);
+
+    RestoredWallet? restored;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: localizationDelegates,
+      supportedLocales: S.delegate.supportedLocales,
+      locale: const Locale('en'),
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            restored = await Navigator.of(context).push<RestoredWallet>(MaterialPageRoute(
+                builder: (_) =>
+                    GuardianRecoveryPage(GuardianBackupViewModel(), scanQr: (_) async => null)));
+          },
+          child: const Text('restore'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('restore'));
+    await tester.pumpAndSettle();
+
+    // Files that do not serve are named and the ones after them are still imported.
+    offer([1, 6, 2, 3, 1, 4]);
+    await tester.tap(find.text('Choose .cake files'));
+    await _pumpUntil(tester, find.textContaining('guardian-3.cake: Corrupt share'));
+    expect(find.textContaining('guardian-6.cake: This share belongs to another'), findsOneWidget);
+    expect(find.textContaining('guardian-1.cake: Invalid or incompatible'), findsOneWidget);
+    expect(find.text('3 of 3 required'), findsOneWidget);
+    for (final (index, imported) in [(1, true), (2, true), (3, false), (4, true), (5, false)]) {
+      expect(find.text('Share $index'), imported ? findsOneWidget : findsNothing);
+    }
+
+    // Two good shares are not enough. The imported ones stay for another attempt.
+    final proceed = find.text('Continue to wallet restoration');
+    await tester.ensureVisible(proceed);
+    await tester.tap(proceed);
+    await _pumpUntil(tester, find.textContaining('These shares do not rebuild the wallet'));
+    expect(find.text('3 of 3 required'), findsOneWidget);
+    expect(restored, isNull);
+
+    offer([5]);
+    await tester.tap(find.text('Choose .cake files'));
+    await _pumpUntil(tester, find.text('4 of 3 required'));
+    await tester.ensureVisible(proceed);
+    await tester.tap(proceed);
+    await _pumpUntil(tester, find.text('Some shares do not fit'));
+    expect(find.textContaining('were left out: 2.'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    final wallet = restored!;
+    expect((wallet.address, wallet.spendKey, wallet.height), (address, '01${'00' * 31}', 7));
+    // The archive of the restored wallet must not hand out the forged share again.
+    final kept = wallet.guardianShares!.map(CakeShare.fromBytes).toList();
+    expect([for (final share in kept) share.shareIndex], [1, 4, 5]);
+    for (final share in kept) {
+      share.dispose();
+    }
     wallet.clearGuardianShares();
   });
 }
