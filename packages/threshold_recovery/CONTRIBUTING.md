@@ -4,7 +4,7 @@ Start with the [examples](README.md) and open a small pull request. Explain the 
 
 ## Local checks
 
-Run `python3 tool/verify.py` from the repository root. Add `--offline` for a populated cache. Use stable Dart and Python 3.10 or later. Use a Node release with Web Crypto, such as Node 24, for the JavaScript checks. The Node runner supplies a small test host. It does not exercise a browser or mobile UI.
+Run `python3 tool/verify.py` from the repository root. Add `--offline` for a populated cache. Use stable Dart and Python 3.10 or later. Use a Node release with Web Crypto, such as Node 24, for the JavaScript checks. The Node runner supplies a small test host. The [audit guide](AUDIT.md#repeat-the-review) covers real browsers and phones.
 
 ## Review checklist
 

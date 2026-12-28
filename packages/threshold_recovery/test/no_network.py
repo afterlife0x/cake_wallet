@@ -2,15 +2,16 @@
 import json
 import re
 from pathlib import Path
-from urllib.parse import urljoin, urlparse, unquote
+from urllib.parse import urljoin, urlparse
+from urllib.request import url2pathname
 
 config = Path(".dart_tool/package_config.json").resolve()
 packages = {
-    p["name"]: Path(unquote(urlparse(urljoin(config.as_uri(), p["rootUri"])).path))
+    p["name"]: Path(url2pathname(urlparse(urljoin(config.as_uri(), p["rootUri"])).path))
     / p["packageUri"]
     for p in json.loads(config.read_text())["packages"]
 }
-allowed_packages = {"crypto", "typed_data", "collection", "meta", "threshold_recovery", Path.cwd().name}
+allowed_packages = {"threshold_recovery", Path.cwd().name}
 allowed_sdk = {"dart:core", "dart:convert", "dart:math", "dart:typed_data", "dart:ffi"}
 directives = re.compile(r"^\s*(?:import|export|part(?!\s+of\b))\s+([^;]+);", re.M)
 pending = list(Path("lib").rglob("*.dart"))

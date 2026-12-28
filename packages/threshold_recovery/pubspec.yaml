@@ -5,5 +5,5 @@ repository: https://github.com/afterlife0x/threshold_recovery
 publish_to: none
 environment:
   sdk: '>=3.5.0 <4.0.0'
-dependencies:
+dev_dependencies:
   crypto: ^3.0.2

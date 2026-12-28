@@ -1,6 +1,6 @@
 # Locked dependencies
 
-This source inventory includes build tools, test dependencies and conditional targets. The SHA-256 values come from the committed lockfiles. Review the licenses of the components in the actual target before redistributing binaries.
+The library itself needs no package. The tests and the example use the ones below. The SHA-256 values come from the committed lockfile.
 
 | Ecosystem | Dependency | Version | Source SHA-256 |
 |---|---|---|---|

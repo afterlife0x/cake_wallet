@@ -1,0 +1,67 @@
+name: Audit
+
+# Slower than verify.yml: breaks the library in hundreds of ways to check that
+# the tests notice, feeds it hostile files with new random seeds and runs the
+# tests in real browsers.
+on:
+  pull_request:
+    paths: ['lib/**', 'test/**', 'tool/**', '.github/workflows/audit.yml']
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  faults:
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: dart pub get --enforce-lockfile
+      - run: python3 tool/audit/mutate.py --jobs 4
+  browsers:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: stable
+      - run: dart pub get --enforce-lockfile
+      - run: python3 tool/audit/browser.py google-chrome
+      - run: python3 tool/audit/browser.py firefox
+  fuzz:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: stable
+      - run: dart pub get --enforce-lockfile
+      - run: |
+          mkdir -p build
+          dart compile exe tool/audit/fuzz.dart -o build/fuzz
+          running=()
+          for seed in 1 2 3 4; do
+            build/fuzz "$((GITHUB_RUN_NUMBER * 10 + seed))" 60 & running+=($!)
+          done
+          for process in "${running[@]}"; do wait "$process"; done

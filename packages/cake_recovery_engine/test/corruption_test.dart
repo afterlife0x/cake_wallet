@@ -8,7 +8,7 @@ import "package:cake_recovery_engine/cake_recovery_engine.dart";
 Future<void> main() async {
   final engine = CakeRecoveryEngine();
   final shares = await engine.splitSecret(
-    secret: Uint8List(32),
+    secret: Uint8List(32)..fillRange(0, 32, 9),
     threshold: 2,
     totalShares: 3,
     userLabel: "test",

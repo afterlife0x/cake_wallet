@@ -36,17 +36,25 @@ def main():
     if NAME not in packages or 'flutter' in packages:
         raise SystemExit('Expected a standalone Dart SDK')
     run('dart', 'analyze', '--fatal-infos')
-    run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'example', 'test', 'benchmark')
+    run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'example', 'test', 'benchmark', 'tool')
     run(sys.executable, 'test/no_network.py')
     run('dart', 'example/recover.dart')
     with tempfile.TemporaryDirectory(prefix=NAME + '-') as folder:
         work = Path(folder)
         suite = 'test/sdk_test.dart'
         marker = 'PASS threshold recovery contracts'
-        run('dart', suite, expect=marker)
+        # Also checks that every secret buffer is wiped. The other builds match
+        # what a host would compile.
+        run('dart', '-Dthreshold_recovery.track_buffers=true', suite, expect=marker)
         binary = work / ('contracts.exe' if os.name == 'nt' else 'contracts')
         run('dart', 'compile', 'exe', suite, '-o', binary)
         run(binary, expect=marker)
+        run('dart', 'test/isolate_test.dart', expect='PASS results outlive the isolate that made them')
+        if sys.platform in ('darwin', 'linux'):
+            # Needs a native process whose memory it can read.
+            scanner = work / 'memory'
+            run('dart', 'compile', 'exe', 'test/memory_test.dart', '-o', scanner)
+            run(scanner, expect='PASS no secret or share survives in memory')
         output = work / 'contracts.js'
         run('dart', 'compile', 'js', '-O2', suite, '-o', output)
         # Node exposes Web Crypto but has no DOM. Supply only the test globals
