@@ -134,27 +134,28 @@ class CupcakeCustodyWizard extends StatelessWidget {
                   child: Text(strings.guardian_cupcake_start_new_invitation)),
           ],
         ),
-        footer: Row(children: [
-          if (!complete)
-            TextButton(
-                onPressed: busy ? null : onClose, child: Text(strings.guardian_finish_later)),
-          if (sending || complete || expired) ...[
-            const Spacer(),
-            FilledButton.icon(
-                onPressed: busy
-                    ? null
-                    : (expired
-                        ? onRestart
+        footer: OverflowBar(
+            alignment: complete ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            children: [
+              if (!complete)
+                TextButton(
+                    onPressed: busy ? null : onClose, child: Text(strings.guardian_finish_later)),
+              if (sending || complete || expired)
+                FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : (expired
+                            ? onRestart
+                            : complete
+                                ? onClose
+                                : onShared),
+                    icon: Icon(complete ? Icons.check : Icons.arrow_forward),
+                    label: Text(expired
+                        ? strings.guardian_cupcake_new_invitation
                         : complete
-                            ? onClose
-                            : onShared),
-                icon: Icon(complete ? Icons.check : Icons.arrow_forward),
-                label: Text(expired
-                    ? strings.guardian_cupcake_new_invitation
-                    : complete
-                        ? strings.done
-                        : strings.continue_text)),
-          ],
-        ]));
+                            ? strings.done
+                            : strings.continue_text)),
+            ]));
   }
 }

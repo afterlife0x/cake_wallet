@@ -21,7 +21,7 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get compareReplyCodeTitle => 'Compara el código de respuesta';
 
   @override
-  String get verifyWithContactTitle => 'Verifica con tu contacto';
+  String get verifyWithContactTitle => 'Verifícalo con tu contacto';
 
   @override
   String get cancel => 'Cancelar';
@@ -30,30 +30,30 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get codesMatch => 'Los códigos coinciden';
 
   @override
-  String get done => 'Hecho';
+  String get done => 'Listo';
 
   @override
-  String get requestAnotherGuardian => 'Solicitar otro tutor';
+  String get requestAnotherGuardian => 'Pedir otro fragmento';
 
   @override
-  String get separateRequestPerGuardian => 'Utilice una solicitud separada para cada tutor.';
+  String get separateRequestPerGuardian => 'Usa una solicitud distinta para cada fragmento.';
 
   @override
-  String get showPendingQrAgain => 'Mostrar QR pendiente nuevamente';
+  String get showPendingQrAgain => 'Volver a mostrar el QR pendiente';
 
   @override
   String get recoveryRequest => 'Solicitud de recuperación';
 
   @override
   String get couldNotSavePlace =>
-      'No se pudo guardar tu lugar. Puede reabrir el mensaje desde el siguiente paso.';
+      'No se ha podido guardar en qué paso estabas. Puedes volver a abrir el mensaje desde el paso siguiente.';
 
   @override
   String get couldNotDisplayMessage =>
-      'No se pudo mostrar el mensaje. Vuelve a abrirlo para intentarlo de nuevo.';
+      'No se ha podido mostrar el mensaje. Vuelve a abrirlo para intentarlo de nuevo.';
 
   @override
-  String get qrUnavailable => 'QR no disponible. Aún puedes copiar este mensaje.';
+  String get qrUnavailable => 'QR no disponible. Aun así, puedes copiar el mensaje.';
 
   @override
   String get replyCode => 'Código de respuesta';
@@ -66,13 +66,14 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get keepCupcakeOffline =>
-      'Para mantener a Cupcake desconectado, fotografíe este QR con un teléfono independiente.';
+      'Para que Cupcake siga sin conexión, fotografía este QR con otro teléfono.';
 
   @override
   String get shareLink => 'Compartir enlace';
 
   @override
-  String get couldNotShareLink => 'No se pudo compartir el enlace. Intente copiar el enlace.';
+  String get couldNotShareLink =>
+      'No se ha podido compartir el enlace. Prueba con «Copiar enlace».';
 
   @override
   String get copyMessage => 'Copiar mensaje';
@@ -84,47 +85,47 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get copiedToClipboard => 'Copiado al portapapeles';
 
   @override
-  String get couldNotCopy => 'No se pudo copiar. Intentar otra vez.';
+  String get couldNotCopy => 'No se ha podido copiar. Inténtalo de nuevo.';
 
   @override
-  String get openInCupcake => 'Abierto en Magdalena';
+  String get openInCupcake => 'Abrir en Cupcake';
 
   @override
-  String get couldNotOpenCupcake => 'No se pudo abrir Cupcake. Comprueba que esté instalado.';
+  String get couldNotOpenCupcake => 'No se ha podido abrir Cupcake. Comprueba que esté instalada.';
 
   @override
   String get shareQrImage => 'Compartir imagen QR';
 
   @override
-  String get couldNotShareQrImage => 'No se pudo compartir la imagen QR.';
+  String get couldNotShareQrImage => 'No se ha podido compartir la imagen QR.';
 
   @override
   String get checkRecoveryRequestError =>
-      'Comprueba que se trata de una solicitud de recuperación del propietario original y vuelve a intentarlo.';
+      'Comprueba que es una solicitud de recuperación del propietario original y vuelve a intentarlo.';
 
   @override
   String get couldNotCompleteAction =>
-      'No se pudo completar esta acción. Verifique la contraseña de su dispositivo e inténtelo nuevamente.';
+      'No se ha podido completar la acción. Comprueba el código de tu dispositivo y vuelve a intentarlo.';
 
   @override
   String verifyRecoveryRequestPrompt(String name) {
-    return 'Compare este código con $name en persona o en una llamada confiable separada. Devuelve un Guardián solo a su propietario original: cualquiera que recolecte suficientes Guardianes puede quedarse con la billetera.';
+    return 'Compara este código con $name en persona o en otra llamada de confianza. Devuelve el fragmento solo a su propietario original: quien reúna suficientes fragmentos puede quedarse con la billetera.';
   }
 
   @override
-  String get encryptedGuardianForRecovery => 'Guardián cifrado para recuperación';
+  String get encryptedGuardianForRecovery => 'Fragmento cifrado para la recuperación';
 
   @override
   String deleteGuardianTitle(String name) {
-    return '¿Eliminar The Guardian de $name?';
+    return '¿Eliminar el fragmento de $name?';
   }
 
   @override
   String get deleteGuardianWarning =>
-      'The owner may need this copy to recover their wallet. Consulte con ellos antes de eliminarlo.';
+      'El propietario puede necesitar esta copia para recuperar su billetera. Consúltalo con esa persona antes de eliminarla.';
 
   @override
-  String get keepGuardian => 'Mantener guardián';
+  String get keepGuardian => 'Conservar';
 
   @override
   String get deleteFromDevice => 'Eliminar de este dispositivo';
@@ -138,33 +139,33 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   }
 
   @override
-  String get getRecoveryRequestTitle => 'Obtenga una solicitud de recuperación del propietario';
+  String get getRecoveryRequestTitle => 'Consigue una solicitud de recuperación del propietario';
 
   @override
   String get getRecoveryRequestInstructions =>
-      'Pídale al propietario original que elija Solicitar tutor de Cupcake en Cake Wallet. Cuando envíen su solicitud de recuperación, péguela aquí o escanee su QR. Comparará un código antes de devolver una copia cifrada.';
+      'Pide al propietario original que elija «Pedir fragmento a Cupcake» en Cake Wallet. Pega aquí la solicitud que te envíe o escanea su QR. Compararás un código antes de devolver una copia cifrada.';
 
   @override
   String get pasteRecoveryRequest => 'Pegar solicitud de recuperación';
 
   @override
-  String get scanRecoveryRequest => 'Solicitud de recuperación de escaneo';
+  String get scanRecoveryRequest => 'Escanear solicitud de recuperación';
 
   @override
   String get savedGuardianInstructions =>
-      'Guardado en este dispositivo. Conserve este Guardián hasta que el propietario lo necesite para recuperar su billetera.';
+      'Guardado en este dispositivo. Consérvalo hasta que el propietario lo necesite para recuperar su billetera.';
 
   @override
-  String get returnToOwner => 'Volver al propietario';
+  String get returnToOwner => 'Devolver al propietario';
 
   @override
   String get showCustodyReceipt => 'Mostrar recibo de custodia';
 
   @override
-  String get returnGuardian => 'Guardián del regreso';
+  String get returnGuardian => 'Devolver fragmento';
 
   @override
-  String get guardianDetails => 'Detalles del tutor';
+  String get guardianDetails => 'Detalles del fragmento';
 
   @override
   String get offlineGuardians => 'Guardianes sin conexión';
@@ -174,10 +175,10 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get receiveFromCakeWalletInstructions =>
-      'Utilice la invitación o Guardian cifrado que le envió el propietario.';
+      'Usa la invitación o el fragmento cifrado que te ha enviado el propietario.';
 
   @override
-  String get setUpGuardian => 'Configurar un tutor';
+  String get setUpGuardian => 'Custodiar un fragmento';
 
   @override
   String inProgressCount(int count) {
@@ -188,27 +189,27 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get expiredSetup => 'Configuración caducada';
 
   @override
-  String get continueGuardianSetup => 'Continuar con la configuración de Guardian';
+  String get continueGuardianSetup => 'Continuar la configuración';
 
   @override
   String pendingSetupDetails(String code, String created, String expires) {
-    return 'Responder $code\nCreado · $created\nExpira · $expires';
+    return 'Respuesta $code\nCreada · $created\nCaduca · $expires';
   }
 
   @override
   String expiredSetupDetails(String code, String created, String expires) {
-    return 'Responder $code\nCreado · $created\nCaducado · $expires';
+    return 'Respuesta $code\nCreada · $created\nCaducada · $expires';
   }
 
   @override
-  String get savedGuardians => 'Guardianes salvados';
+  String get savedGuardians => 'Fragmentos guardados';
 
   @override
-  String get noSavedGuardians => 'Aquí aparecerán los guardianes que guardas para otras personas.';
+  String get noSavedGuardians => 'Aquí aparecerán los fragmentos que guardes para otras personas.';
 
   @override
   String savedGuardianSubtitle(String date, String id) {
-    return 'Importado · $date\nCopia de seguridad $id';
+    return 'Importado · $date\nCopia $id';
   }
 
   @override
@@ -221,78 +222,78 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String invitationExpiredDates(String created, String expires) {
-    return 'Invitación creada · $created UTC\nLa invitación expiró · $expires';
+    return 'Invitación creada · $created UTC\nLa invitación caducó · $expires';
   }
 
   @override
   String get errorInvitationExpired =>
-      'Esta invitación ha caducado. Pídele al propietario una nueva invitación en Cake Wallet.';
+      'Esta invitación ha caducado. Pide otra al propietario en Cake Wallet.';
 
   @override
   String get errorAlreadyImported =>
-      'Ya importado. Abre este Guardian en Guardianes Guardados para mostrar su recibo.';
+      'Ya está importado. Ábrelo en «Fragmentos guardados» para ver su recibo.';
 
   @override
   String get errorWrongDevice =>
-      'No hay respuesta coincidente en este dispositivo. Abra la entrega en el Cupcake que creó la respuesta.';
+      'En este dispositivo no hay una respuesta que corresponda. Abre la entrega en el Cupcake que creó la respuesta.';
 
   @override
   String get errorWrongInvitation =>
-      'Esta entrega pertenece a una invitación diferente. Solicite The Guardian encriptado para esta respuesta.';
+      'Esta entrega es de otra invitación. Pide el fragmento cifrado para esta respuesta.';
 
   @override
   String get errorSameBackup =>
-      'Cupcake ya tiene un Guardián de esta copia de seguridad. El Guardián existente está a salvo. Utilice un custodio diferente para otra acción.';
+      'Cupcake ya guarda un fragmento de esta copia de seguridad, y está a salvo. Usa otro custodio para otro fragmento.';
 
   @override
   String get errorAuthentication =>
-      'La verificación del dispositivo no finalizó. Desbloquea el iPhone y vuelve a intentarlo.';
+      'La verificación del dispositivo no ha terminado. Desbloquea el teléfono y vuelve a intentarlo.';
 
   @override
   String get errorStorage =>
-      'Cupcake no pudo acceder a su almacenamiento protegido. Desbloquea el iPhone y vuelve a intentarlo.';
+      'Cupcake no ha podido acceder a su almacenamiento protegido. Desbloquea el teléfono y vuelve a intentarlo.';
 
   @override
   String get errorInvalidMessage =>
-      'Este mensaje no se pudo verificar. Pídele al propietario que vuelva a compartir el mensaje original.';
+      'No se ha podido verificar este mensaje. Pide al propietario que vuelva a compartir el original.';
 
   @override
   String get errorDeviceOperation =>
-      'El dispositivo no pudo completar la operación. Desbloquea el iPhone y vuelve a intentarlo.';
+      'El dispositivo no ha podido completar la operación. Desbloquea el teléfono y vuelve a intentarlo.';
 
   @override
   String get errorCouldNotSave =>
-      'No se pudo salvar a este Guardián. Verifique su contraseña e inténtelo nuevamente.';
+      'No se ha podido guardar este fragmento. Comprueba el código de tu dispositivo y vuelve a intentarlo.';
 
   @override
   String get errorCheckLink =>
-      'Consulta el enlace o QR de Cake Wallet. La entrega debe coincidir con esta invitación de Cupcake.';
+      'Revisa el enlace o el QR de Cake Wallet. La entrega debe corresponder a esta invitación de Cupcake.';
 
   @override
   String get errorExpectDelivery =>
-      'Pregúntale al propietario por el Guardián cifrado creado con tu respuesta.';
+      'Pide al propietario el fragmento cifrado que se creó con tu respuesta.';
 
   @override
-  String get errorAlreadyImportedGuardian => 'Este Guardian ya ha sido importado.';
+  String get errorAlreadyImportedGuardian => 'Este fragmento ya se ha importado.';
 
   @override
   String get errorCopyOrShowQr =>
-      'No se pudo copiar. Inténtalo de nuevo o muestra el QR al propietario.';
+      'No se ha podido copiar. Inténtalo de nuevo o enseña el QR al propietario.';
 
   @override
-  String get stepInvitation => 'Invitación a la custodia del tutor';
+  String get stepInvitation => 'Invitación de custodia';
 
   @override
   String get stepReply => 'Responder a Cake Wallet';
 
   @override
-  String get stepDelivery => 'Reciba el Guardián cifrado';
+  String get stepDelivery => 'Recibe el fragmento cifrado';
 
   @override
-  String get stepVerify => 'Verificar y guardar Guardian';
+  String get stepVerify => 'Verifica y guarda el fragmento';
 
   @override
-  String get stepSaved => 'Guardián salvado';
+  String get stepSaved => 'Fragmento guardado';
 
   @override
   String get createReply => 'Crear respuesta';
@@ -301,10 +302,10 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get continueAction => 'Continuar';
 
   @override
-  String get saveGuardian => 'Salvar guardián';
+  String get saveGuardian => 'Guardar fragmento';
 
   @override
-  String get guardianSetup => 'Configuración del guardián';
+  String get guardianSetup => 'Configuración de la custodia';
 
   @override
   String get savedOnThisDevice => 'Guardado en este dispositivo';
@@ -318,40 +319,40 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   }
 
   @override
-  String get existingGuardian => 'Tutor existente';
+  String get existingGuardian => 'Fragmento ya guardado';
 
   @override
   String get sendReceiptInstructions =>
-      'Envíe este recibo al propietario para que Cake Wallet pueda confirmar la custodia.';
+      'Envía este recibo al propietario para que Cake Wallet pueda confirmar la custodia.';
 
   @override
   String get sendReplyInstructions =>
-      'Envía tu respuesta al propietario o muéstrale este QR. Compare el código en una llamada de confianza o en persona.';
+      'Envía tu respuesta al propietario o enséñale este QR. Compara el código con esa persona en una llamada de confianza o cara a cara.';
 
   @override
   String get openInvitationInstructions =>
-      'Abra, pegue o escanee la invitación del propietario de la billetera.';
+      'Abre, pega o escanea la invitación del propietario de la billetera.';
 
   @override
   String get createReplyInstructions =>
-      'Crea una respuesta para que el propietario pueda cifrar un guardián para este cupcake.';
+      'Crea una respuesta para que el propietario pueda cifrar un fragmento para este Cupcake.';
 
   @override
   String get waitForDeliveryInstructions =>
-      'Espere a que el propietario envíe el Guardian cifrado. Abre su enlace, pégalo aquí o escanea su QR.';
+      'Espera a que el propietario te envíe el fragmento cifrado. Abre su enlace, pégalo aquí o escanea su QR.';
 
   @override
-  String get replyCodeCompareWithCake => 'Código de respuesta · comparar con Cake Wallet';
+  String get replyCodeCompareWithCake => 'Código de respuesta · compáralo con Cake Wallet';
 
   @override
   String get pasteLink => 'Pegar enlace';
 
   @override
-  String get showReplyAgain => 'Mostrar respuesta nuevamente';
+  String get showReplyAgain => 'Volver a mostrar la respuesta';
 
   @override
   String get matchDeliveryCodeInstructions =>
-      'Haga coincidir el código de entrega en Cake Wallet del propietario, en persona o en una llamada confiable separada.';
+      'Compara el código de entrega con el que aparece en el Cake Wallet del propietario, en persona o en otra llamada de confianza.';
 
   @override
   String validUntil(String date) {
@@ -362,16 +363,16 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get theCodesMatch => 'Los códigos coinciden';
 
   @override
-  String get localNameLabel => 'Nombre local del propietario o billetera';
+  String get localNameLabel => 'Nombre local del propietario o la billetera';
 
   @override
-  String get viewSavedGuardian => 'Ver guardián guardado';
+  String get viewSavedGuardian => 'Ver fragmento guardado';
 
   @override
   String get copiedCopyAgain => 'Copiado · Copiar de nuevo';
 
   @override
-  String get close => 'Cerca';
+  String get close => 'Cerrar';
 
   @override
   String get finishLater => 'Terminar más tarde';
@@ -387,20 +388,20 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get nearbySearchingHintSend =>
-      'Pide a tu contacto que abra Cupcake y elija Recibir cerca.';
+      'Pide a tu contacto que abra Cupcake y elija «Receive nearby».';
 
   @override
   String get nearbySearchingHintReceive =>
-      'Pide al propietario que elija Compartir cerca en Cake Wallet.';
+      'Pide al propietario que elija «Compartir cerca» en Cake Wallet.';
 
   @override
   String get nearbyFound => 'Junta los teléfonos';
 
   @override
-  String get nearbyFoundHint => 'Toca suavemente la parte superior de ambos teléfonos.';
+  String get nearbyFoundHint => 'Junta con suavidad la parte superior de los dos teléfonos.';
 
   @override
-  String get nearbyConnectManually => 'Conectar sin tocar';
+  String get nearbyConnectManually => 'Conectar sin juntarlos';
 
   @override
   String get nearbyLinking => 'Conectando de forma segura…';
@@ -410,7 +411,7 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get nearbyVerifyHint =>
-      'Confirma solo si los símbolos son idénticos en ambas pantallas. Si no coinciden, alguien podría estar intentando interceptar el Guardian.';
+      'Confirma solo si los símbolos son idénticos en ambas pantallas. Si no coinciden, alguien podría estar intentando interceptar el fragmento.';
 
   @override
   String get nearbyCodesMatch => 'Coinciden';
@@ -422,26 +423,26 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
   String get nearbyWaitingForOther => 'Esperando a que el otro teléfono confirme…';
 
   @override
-  String get nearbyWorkingSend => 'Enviando el Guardian cifrado…';
+  String get nearbyWorkingSend => 'Enviando el fragmento cifrado…';
 
   @override
-  String get nearbyWorkingReceive => 'Guardando el Guardian…';
+  String get nearbyWorkingReceive => 'Guardando el fragmento…';
 
   @override
-  String get nearbyDoneSend => 'Guardado en Cupcake correctamente';
+  String get nearbyDoneSend => 'Guardado en Cupcake';
 
   @override
-  String get nearbyDoneSendHint => 'Cupcake ha guardado el Guardian y ha devuelto su recibo.';
+  String get nearbyDoneSendHint => 'Cupcake ha guardado el fragmento y ha devuelto su recibo.';
 
   @override
-  String get nearbyDoneReceive => 'Guardian guardado correctamente';
+  String get nearbyDoneReceive => 'Fragmento guardado';
 
   @override
   String get nearbyDoneReceiveHint =>
-      'Consérvalo hasta que el propietario lo necesite para recuperar su cartera.';
+      'Consérvalo hasta que el propietario lo necesite para recuperar su billetera.';
 
   @override
-  String get nearbyNameTitle => '¿De quién es este Guardian?';
+  String get nearbyNameTitle => '¿De quién es este fragmento?';
 
   @override
   String get nearbyFailedTimeout => 'Los teléfonos han tardado demasiado. Inténtalo de nuevo.';
@@ -462,11 +463,11 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get nearbyFailedWrongPurpose =>
-      'El otro teléfono no está preparado para recibir un Guardian.';
+      'El otro teléfono no está preparado para recibir un fragmento.';
 
   @override
   String get nearbyFailedOperation =>
-      'No se ha podido compartir el Guardian. Comprueba la autenticación del dispositivo e inténtalo de nuevo.';
+      'No se ha podido compartir el fragmento. Comprueba la autenticación del dispositivo e inténtalo de nuevo.';
 
   @override
   String get nearbyFailedDisconnected =>
@@ -474,7 +475,7 @@ class GuardianLocalizationsEs extends GuardianLocalizations {
 
   @override
   String get nearbyFailedSameBackup =>
-      'Este Cupcake ya guarda un Guardian de esta cartera. Cada custodio guarda solo uno; elige otro custodio.';
+      'Este Cupcake ya guarda un fragmento de esta billetera. Cada custodio guarda solo uno; elige otro custodio.';
 
   @override
   String get nearbyFailedPeerAuthentication =>

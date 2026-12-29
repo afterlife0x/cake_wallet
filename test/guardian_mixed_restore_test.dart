@@ -240,11 +240,11 @@ void main() {
     await tester.enterText(
         find.byKey(const ValueKey('guardian_import_passphrase')), _filePassphrase);
     await tester.tap(find.byKey(const ValueKey('guardian_import_unlock')));
-    await pumpUntil(find.text('2 of 3 required'));
+    await pumpUntil(find.text('Imported: 2 · Required: 3'));
 
     // 2. The raw file is imported without any prompt.
     expect(find.text('Passphrase required'), findsNothing);
-    expect(find.text('2 of 3 required'), findsOneWidget);
+    expect(find.text('Imported: 2 · Required: 3'), findsOneWidget);
     expect(find.text('Share 1'), findsOneWidget);
     expect(find.text('Share 3'), findsOneWidget);
 
@@ -255,7 +255,7 @@ void main() {
     await tester.enterText(
         find.byKey(const ValueKey('guardian_import_passphrase')), _qrPassphrase);
     await tester.tap(find.byKey(const ValueKey('guardian_import_unlock')));
-    await pumpUntil(find.text('3 of 3 required'));
+    await pumpUntil(find.text('Imported: 3 · Required: 3'));
     expect(find.text('Share 5'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Continue to wallet restoration'));
@@ -350,7 +350,7 @@ void main() {
     await _pumpUntil(tester, find.textContaining('guardian-3.cake: Corrupt share'));
     expect(find.textContaining('guardian-6.cake: This share belongs to another'), findsOneWidget);
     expect(find.textContaining('guardian-1.cake: Invalid or incompatible'), findsOneWidget);
-    expect(find.text('3 of 3 required'), findsOneWidget);
+    expect(find.text('Imported: 3 · Required: 3'), findsOneWidget);
     for (final (index, imported) in [(1, true), (2, true), (3, false), (4, true), (5, false)]) {
       expect(find.text('Share $index'), imported ? findsOneWidget : findsNothing);
     }
@@ -360,12 +360,12 @@ void main() {
     await tester.ensureVisible(proceed);
     await tester.tap(proceed);
     await _pumpUntil(tester, find.textContaining('These shares do not rebuild the wallet'));
-    expect(find.text('3 of 3 required'), findsOneWidget);
+    expect(find.text('Imported: 3 · Required: 3'), findsOneWidget);
     expect(restored, isNull);
 
     offer([5]);
     await tester.tap(find.text('Choose .cake files'));
-    await _pumpUntil(tester, find.text('4 of 3 required'));
+    await _pumpUntil(tester, find.text('Imported: 4 · Required: 3'));
     await tester.ensureVisible(proceed);
     await tester.tap(proceed);
     await _pumpUntil(tester, find.text('Some shares do not fit'));

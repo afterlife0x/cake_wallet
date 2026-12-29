@@ -245,11 +245,11 @@ class GuardianLocalizationsEn extends GuardianLocalizations {
 
   @override
   String get errorAuthentication =>
-      'Device verification did not finish. Unlock the iPhone and try again.';
+      'Device verification did not finish. Unlock the phone and try again.';
 
   @override
   String get errorStorage =>
-      'Cupcake could not access its protected storage. Unlock the iPhone and retry.';
+      'Cupcake could not access its protected storage. Unlock the phone and retry.';
 
   @override
   String get errorInvalidMessage =>
@@ -257,7 +257,7 @@ class GuardianLocalizationsEn extends GuardianLocalizations {
 
   @override
   String get errorDeviceOperation =>
-      'The device could not complete the operation. Unlock the iPhone and retry.';
+      'The device could not complete the operation. Unlock the phone and retry.';
 
   @override
   String get errorCouldNotSave =>

@@ -714,6 +714,17 @@ class _GuardianBodyState extends State<_GuardianBody> {
         : strings.guardian_status_not_shared;
   }
 
+  /// Puts the actions below the name where they would leave it too little room.
+  Widget _nameAndActions(List<Widget> name, List<Widget> actions) {
+    final room = MediaQuery.sizeOf(context).width - kMinInteractiveDimension * actions.length;
+    return room < MediaQuery.textScalerOf(context).scale(170)
+        ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Row(children: name),
+            Row(mainAxisSize: MainAxisSize.min, children: actions),
+          ])
+        : Row(children: [...name, ...actions]);
+  }
+
   List<Widget> _savedRoster() {
     final colors = Theme.of(context).colorScheme;
     final strings = S.of(context);
@@ -730,7 +741,7 @@ class _GuardianBodyState extends State<_GuardianBody> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: colors.outlineVariant),
           ),
-          child: Row(children: [
+          child: _nameAndActions([
             Icon(Icons.person_outline, size: 20, color: colors.primary),
             const SizedBox(width: 10),
             Expanded(
@@ -750,6 +761,7 @@ class _GuardianBodyState extends State<_GuardianBody> {
                         ?.copyWith(color: colors.onSurfaceVariant)),
               ],
             )),
+          ], [
             if (vm.nearbyAvailable && vm.savedShare(i) != null)
               _nearbyAction(vm.savedShare(i)!, compact: true),
             if (vm.transferAvailable && vm.savedShare(i) != null)

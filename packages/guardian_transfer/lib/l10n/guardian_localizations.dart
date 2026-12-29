@@ -513,13 +513,13 @@ abstract class GuardianLocalizations {
   /// No description provided for @errorAuthentication.
   ///
   /// In en, this message translates to:
-  /// **'Device verification did not finish. Unlock the iPhone and try again.'**
+  /// **'Device verification did not finish. Unlock the phone and try again.'**
   String get errorAuthentication;
 
   /// No description provided for @errorStorage.
   ///
   /// In en, this message translates to:
-  /// **'Cupcake could not access its protected storage. Unlock the iPhone and retry.'**
+  /// **'Cupcake could not access its protected storage. Unlock the phone and retry.'**
   String get errorStorage;
 
   /// No description provided for @errorInvalidMessage.
@@ -531,7 +531,7 @@ abstract class GuardianLocalizations {
   /// No description provided for @errorDeviceOperation.
   ///
   /// In en, this message translates to:
-  /// **'The device could not complete the operation. Unlock the iPhone and retry.'**
+  /// **'The device could not complete the operation. Unlock the phone and retry.'**
   String get errorDeviceOperation;
 
   /// No description provided for @errorCouldNotSave.
