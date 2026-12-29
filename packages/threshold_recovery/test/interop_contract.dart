@@ -83,7 +83,7 @@ Future<void> _privy() async {
       final secret = await ThresholdRecovery.recover(
           files: [
             for (final e in points.entries.skip(skip))
-              fileV1([1, e.key, t, 255], [], _hex(e.value)),
+              shareFile([1, e.key, t, 255], [], _hex(e.value)),
           ],
           expectedPublicKey: demo.demoIdentity(sampleSecret()),
           derivePublicKey: demo.demoIdentity);

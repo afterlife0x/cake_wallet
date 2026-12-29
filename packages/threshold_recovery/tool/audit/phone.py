@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Run the contract suite, the isolate test and the memory search on a phone.
 
+With --timing it also looks for run times that depend on secrets, which takes 40
+seconds more and means nothing on an emulator.
+
     flutter devices                                 # Also lists emulators
     python3 tool/audit/phone.py DEVICE --release
 
@@ -37,14 +40,19 @@ import 'package:flutter/widgets.dart';
 import 'test/isolate_test.dart' as isolates;
 import 'test/memory_test.dart' as memory;
 import 'test/sdk_test.dart' as suite;
+import 'timing.dart' as timing;
 
 void note(Object line) => Zone.root.print('TR| $line');
 
+void show(String text) => runApp(Center(
+    child: Text(text, textAlign: TextAlign.center, textDirection: TextDirection.ltr)));
+
 Future<void> main() async {
-  runApp(const SizedBox());
+  show('Testing.\\nKeep this app open.');
+  await Future<void>.delayed(const Duration(seconds: 1));
   note('${Abi.current()}, ${kReleaseMode ? 'release' : 'debug'}, '
       '${Platform.operatingSystemVersion}');
-  for (final run in [suite.main, isolates.main, memory.main]) {
+  for (final run in [suite.main, isolates.main, memory.main, if (TIMING) () async => timing.main(['5'])]) {
     try {
       await runZoned(run,
           zoneSpecification:
@@ -55,6 +63,7 @@ Future<void> main() async {
     }
   }
   note('END');
+  show('Done.\\nYou can delete this app.');
 }
 '''
 
@@ -64,6 +73,7 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('device', help='An ID from "flutter devices"')
     parser.add_argument('--release', action='store_true', help='Compiled as in an app store')
+    parser.add_argument('--timing', action='store_true', help='Also measure run times')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         app = Path(folder) / 'tr_probe'
@@ -72,7 +82,8 @@ def main():
         for name in ('test', 'example'):
             shutil.copytree(ROOT / name, app / 'lib' / name)
         (app / 'pubspec.yaml').write_text(PUBSPEC % ROOT)
-        (app / 'lib/main.dart').write_text(MAIN)
+        shutil.copy(ROOT / 'tool/audit/timing.dart', app / 'lib/timing.dart')
+        (app / 'lib/main.dart').write_text(MAIN.replace('TIMING', str(args.timing).lower()))
         mode = ['--release'] if args.release else ['--debug']
         process = subprocess.Popen(['flutter', 'run', *mode, '-d', args.device], cwd=app, text=True,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -87,8 +98,9 @@ def main():
                 break
         process.terminate()
         process.communicate()
-    if EXPECTED - set(seen):
-        raise SystemExit('Did not pass: ' + ', '.join(sorted(EXPECTED - set(seen))))
+    expected = EXPECTED | ({'PASS no timing dependence detected'} if args.timing else set())
+    if expected - set(seen):
+        raise SystemExit('Did not pass: ' + ', '.join(sorted(expected - set(seen))))
     print('PASS on this device')
 
 

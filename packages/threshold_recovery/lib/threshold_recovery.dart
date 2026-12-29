@@ -1,4 +1,4 @@
-/// Serialized v1 shares with mandatory verification against a trusted identity.
+/// Share files with mandatory verification against a trusted identity.
 library;
 
 export "src/engine.dart"

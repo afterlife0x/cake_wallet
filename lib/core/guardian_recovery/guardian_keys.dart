@@ -17,6 +17,10 @@ typedef _Label = ({String version, String kind, String setId, int height, String
 /// Versioned application metadata; v1 .cake files remain engine-compatible.
 /// The random identifier distinguishes separate backups of the same wallet.
 class GuardianKeys {
+  /// The format of new shares. Every app that takes one must be able to read it, also
+  /// the Cupcake of each guardian: a version that only knows format 1 refuses format 2.
+  static const shareFormat = 1;
+
   static final _random = Random.secure();
   static String _hex(List<int> bytes) =>
       bytes.map((v) => v.toRadixString(16).padLeft(2, '0')).join();
@@ -36,6 +40,7 @@ class GuardianKeys {
     String? moneroSpend,
     String? moneroAddress,
     String? zcashSeed,
+    int formatVersion = shareFormat,
   }) async {
     if (threshold < 3 || threshold > count || count > 255)
       throw const FormatException('Choose 3 to 255 guardians.');
@@ -83,6 +88,7 @@ class GuardianKeys {
         totalShares: count,
         userLabel: jsonEncode([label.version, kind, setId, height, label.identity]),
         expectedPublicKey: utf8.encode(label.identity),
+        formatVersion: formatVersion,
       );
     } finally {
       zeroize(source);

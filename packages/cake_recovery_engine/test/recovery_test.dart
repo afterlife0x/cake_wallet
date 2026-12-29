@@ -35,6 +35,8 @@ Future<List<CakeShare>> split(
     threshold: t,
     totalShares: n,
     userLabel: label,
+    // The checks below read the bytes of format 1. The SDK tests cover both.
+    formatVersion: 1,
   );
   check(wiped(copy), "split must consume the key");
   return shares;

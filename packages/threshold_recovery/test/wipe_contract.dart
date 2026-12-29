@@ -10,6 +10,13 @@ import 'support.dart';
 /// the ones that the caller received. Works on every platform, but only knows
 /// about buffers from secretBuffer: memory_test.dart looks for all others.
 Future<void> wipeContract() async {
+  await _wipes(1);
+  await _wipes(2);
+  trackedBuffers.clear();
+  print('PASS every secret buffer is wiped');
+}
+
+Future<void> _wipes(int version) async {
   final identity = demo.demoIdentity(sampleSecret());
   Uint8List wrongKey(Uint8List _) => Uint8List(32);
 
@@ -18,6 +25,7 @@ Future<void> wipeContract() async {
           secret: sampleSecret(),
           threshold: 2,
           total: 3,
+          formatVersion: version,
           expectedPublicKey: derive == null ? null : identity,
           derivePublicKey: derive);
   Future<Uint8List> recover(List<Uint8List> files,
@@ -31,6 +39,13 @@ Future<void> wipeContract() async {
               expectedPublicKey: identity,
               derivePublicKey: derive))
           .secret;
+
+  // Changes one point and repairs the checksum. The original is wiped.
+  Uint8List forge(Uint8List file) {
+    final forged = reseal(file..[file.length - 40] ^= 1);
+    zeroize(file);
+    return forged;
+  }
 
   final cases = <String, Future<Object?> Function()>{
     'split': split,
@@ -47,15 +62,19 @@ Future<void> wipeContract() async {
       files.last[40] ^= 1;
       return recover(files);
     },
+    'recovery with a forged file': () async {
+      final files = await split();
+      zeroize(files[2]);
+      return recover([files[0], forge(files[1])]);
+    },
     'recovery with contradicting files': () async {
       final files = await split();
-      zeroize(files.last);
-      return recover([files[0], files[1], sampleShare(3, 2, 3, '')]);
+      return recover([files[0], files[1], forge(files[2])]);
     },
     'robust recovery': () async {
       final files = await split();
-      zeroize(files.last);
-      return robust([files[0], files[1], sampleShare(3, 2, 3, ''), files[0]]);
+      final copy = Uint8List.fromList(files[0]);
+      return robust([files[0], files[1], forge(files[2]), copy]);
     },
     for (final (name, recover) in [('', recover), ('robust ', robust)])
       '${name}recovery with a read-only file': () async {
@@ -101,8 +120,7 @@ Future<void> wipeContract() async {
     }
     check(trackedBuffers.isNotEmpty, 'buffers of $what are tracked');
     final left = trackedBuffers.where((buffer) => !wiped([buffer])).length;
-    check(left == 0, '$left buffers are not wiped after $what');
+    check(left == 0,
+        '$left buffers are not wiped after $what in format $version');
   }
-  trackedBuffers.clear();
-  print('PASS every secret buffer is wiped');
 }

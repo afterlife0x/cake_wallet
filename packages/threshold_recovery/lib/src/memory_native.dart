@@ -21,6 +21,36 @@ external void nativeFree(Pointer<Void> memory);
 final _free =
     Native.addressOf<NativeFunction<Void Function(Pointer<Void>)>>(nativeFree);
 
+/// Apple's switch for data-independent timing. macOS 15.2, iOS 18.2 and later.
+final _timing = () {
+  final system = DynamicLibrary.process();
+  if (!system.providesSymbol("timingsafe_restore_if_supported")) return null;
+  return (
+    enable: system.lookupFunction<Uint64 Function(), int Function()>(
+        "timingsafe_enable_if_supported",
+        isLeaf: true),
+    restore: system.lookupFunction<Void Function(Uint64), void Function(int)>(
+        "timingsafe_restore_if_supported",
+        isLeaf: true),
+  );
+}();
+
+/// Runs [work] with that switch on, where the system has it. Without it an A19
+/// multiplied 256 equal bytes 2% faster than random ones. Values that look
+/// random, like keys and shares, made no difference.
+///
+/// The switch belongs to the thread, so [work] must not be asynchronous.
+T withSteadyTiming<T>(T Function() work) {
+  final timing = _timing;
+  if (timing == null) return work();
+  final before = timing.enable();
+  try {
+    return work();
+  } finally {
+    timing.restore(before);
+  }
+}
+
 /// Wipes a writable buffer (only the supplied view). Null is accepted.
 void zeroize(Uint8List? buffer) {
   if (buffer != null && buffer.isNotEmpty) {

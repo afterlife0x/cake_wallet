@@ -15,13 +15,17 @@ lib/
     engine.dart             RecoveryEngine. combineShares does not check the identity.
     recovery_share.dart     One share, and reading and writing its file.
     gf256.dart              Field arithmetic, sharing, interpolation and the check after sharing.
+    oaep.dart               The encoding that format 2 shares instead of the bare secret.
     hedged_random.dart      System randomness strengthened with the secret.
     sha256.dart             SHA-256 and HMAC that wipe their working memory.
     choices.dart            Which combinations robust recovery tries.
     exceptions.dart         Every typed error.
     memory.dart             secretBuffer and zeroize. Selects one of the next two files.
-    memory_native.dart      Native memory through the C library.
+    memory_native.dart      Native memory and steady timing through the C library.
     memory_browser.dart     Managed memory, for JavaScript and Wasm.
+
+docs/format.md              Complete description of the share files.
+docs/cake-wallet.md         How the Cake Wallet fork uses the SDK.
 
 example/recover.dart        Splits and recovers a synthetic key.
 benchmark/recovery.dart     Recovery time from 2/3 to 255/255.
@@ -37,10 +41,13 @@ test/
                             keeps track of them.
   memory_test.dart          Native program that searches its own memory for secrets.
   isolate_test.dart         Results outlive the isolate that made them.
-  support.dart              Second implementation of the arithmetic and the file format.
+  support.dart              Second implementation of the arithmetic and the file formats.
+  recover_test.py           Recovers files written by the SDK with tool/recover.py.
+  print_shares.dart         Writes those files.
   no_network.py             Fails if lib/ can reach a network, storage or another package.
 
 tool/
+  recover.py                Recovers a key without the SDK, for emergencies.
   verify.py                 Runs all of the above. CI runs the same script.
   audit/mutate.py           Breaks lib/ in one way at a time and lists what no test notices.
   audit/accepted.txt        Faults that no test can notice, each with the reason.

@@ -19,7 +19,7 @@ final _malloc = (Platform.isWindows
 
 /// Overwrites native memory that was freed, as any other code would do.
 void _reuseFreedMemory() {
-  for (final size in [32, 70]) {
+  for (final size in [32, 70, 97, 151]) {
     for (var i = 0; i < 40; i++) {
       _malloc(size).asTypedList(size).fillRange(0, size, 0xee);
     }

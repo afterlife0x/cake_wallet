@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart' as reference;
 import 'package:threshold_recovery/src/choices.dart';
 import 'package:threshold_recovery/src/gf256.dart';
 import 'package:threshold_recovery/src/hedged_random.dart';
+import 'package:threshold_recovery/src/oaep.dart';
 import 'package:threshold_recovery/src/sha256.dart';
 
 import 'support.dart';
@@ -33,6 +34,7 @@ Future<void> coreContract() async {
   _perfectSecrecy();
   _hashes();
   await _hedging();
+  _allOrNothing();
   _choices();
   print('PASS exhaustive field, secrecy, hash and randomness checks');
 }
@@ -126,6 +128,52 @@ void _hashes() {
         [for (final part in parts) Uint8List.fromList(part)], mac);
     check(same(mac, reference.Hmac(reference.sha256, key).convert(data).bytes),
         'HMAC-SHA-256 of $length bytes');
+  }
+}
+
+/// Made by OpenSSL 4.1.1 with a 98-byte RSA key, the label "label under test" and
+/// the message 0, 1, ... 31, then decrypted without removing the padding.
+const _openssl =
+    '17cf1dc70caac38ec1580832bbbb9fe6fa86b5f175fcffd6a15654872663b8ab'
+    'aafcf33bebeb4094232d44bd7aa22741df026923bd3d22c5f08e2b3080d77898'
+    '8cd6fcae2b70f004a6aee53e2b89369ea369b837a3ad0b1d351fc6d22e7ed66858';
+
+void _allOrNothing() {
+  final label = ascii.encode('label under test');
+  final encoded = Uint8List.fromList([
+    for (var i = 0; i < _openssl.length; i += 2)
+      int.parse(_openssl.substring(i, i + 2), radix: 16),
+  ]);
+  final message = Uint8List(32);
+  check(oaepDecode(encoded, label, message) && same(message, sampleSecret()),
+      'OpenSSL encoding');
+  // Any changed bit, and any other label, is noticed and writes no output.
+  final untouched = Uint8List(32);
+  for (var bit = 0; bit < oaepBytes * 8; bit++) {
+    encoded[bit >> 3] ^= 1 << (bit & 7);
+    check(!oaepDecode(encoded, label, untouched), 'changed bit $bit');
+    encoded[bit >> 3] ^= 1 << (bit & 7);
+  }
+  check(!oaepDecode(encoded, Uint8List(0), untouched), 'another label');
+  // Every single byte of the digest and the marker counts.
+  for (var i = 0; i < 33; i++) {
+    final seed = List.filled(32, i);
+    check(
+        !oaepDecode(Uint8List.fromList(oaep(message, label, seed, wrong: i)),
+            label, untouched),
+        'wrong byte $i');
+  }
+  check(wiped([untouched]), 'no output on failure');
+  // Encoding agrees with the second implementation in support.dart.
+  final random = Random(3);
+  for (var length = 0; length < 80; length++) {
+    Uint8List bytes(int n) =>
+        Uint8List.fromList(List.generate(n, (_) => random.nextInt(256)));
+    final (text, name, seed) = (bytes(32), bytes(length), bytes(32));
+    final output = Uint8List(oaepBytes);
+    oaepEncode(text, name, seed, output);
+    check(same(output, oaep(text, name, seed)), 'encoding');
+    check(oaepDecode(output, name, message) && same(message, text), 'decoding');
   }
 }
 

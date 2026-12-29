@@ -19,14 +19,6 @@ void problem(String what) => problems[what] = (problems[what] ?? 0) + 1;
 
 int pick(List<int> values) => values[random.nextInt(values.length)];
 
-/// Gives a damaged file a correct checksum, so that it reaches later checks.
-Uint8List forgeChecksum(Uint8List file) {
-  final body = file.length - 70;
-  if (body < 0 || file[4] << 8 | file[5] != body) return file;
-  return fileV1(file.sublist(0, 4), file.sublist(6, 6 + body),
-      file.sublist(6 + body, 38 + body));
-}
-
 Uint8List damage(Uint8List source) {
   var file = Uint8List.fromList(source);
   for (var round = random.nextInt(4); round >= 0; round--) {
@@ -43,10 +35,10 @@ Uint8List damage(Uint8List source) {
       case 4:
         file = Uint8List.fromList([...file, ...List.filled(1 + at % 9, at)]);
       case _:
-        file = forgeChecksum(file);
+        file = reseal(file);
     }
   }
-  return random.nextBool() ? forgeChecksum(file) : file;
+  return random.nextBool() ? reseal(file) : file;
 }
 
 Future<void> main(List<String> arguments) async {
@@ -54,12 +46,13 @@ Future<void> main(List<String> arguments) async {
   random = Random(seed);
   final identity = demo.demoIdentity(sampleSecret());
   final backups = [
-    for (final (t, n, label) in [
-      (2, 3, ''),
-      (2, 3, ''),
-      (3, 5, 'x'),
-      (2, 3, '雪🚲'),
-      (4, 7, 'L' * 300),
+    for (final (version, t, n, label) in [
+      (1, 2, 3, ''),
+      (1, 2, 3, ''),
+      (1, 4, 7, 'L' * 300),
+      (2, 2, 3, ''),
+      (2, 2, 3, ''),
+      (2, 3, 5, '雪🚲'),
     ])
       (
         t,
@@ -68,6 +61,7 @@ Future<void> main(List<String> arguments) async {
             threshold: t,
             total: n,
             label: label,
+            formatVersion: version,
             expectedPublicKey: identity,
             derivePublicKey: demo.demoIdentity)
       ),
@@ -83,7 +77,7 @@ Future<void> main(List<String> arguments) async {
       inspected++;
       try {
         final info = ThresholdRecovery.inspect(damage(file));
-        if (info.version != 1 ||
+        if (info.version != 1 && info.version != 2 ||
             info.index < 1 ||
             info.index > info.total ||
             info.threshold < 2 ||

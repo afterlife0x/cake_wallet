@@ -1,12 +1,14 @@
 // Reads this process's own memory after everything was wiped and looks for what
 // should be gone. Runs on macOS and Linux as a native executable, and on phones
 // with tool/audit/phone.py.
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:threshold_recovery/engine.dart';
 import 'package:threshold_recovery/src/gf256.dart';
 import 'package:threshold_recovery/src/hedged_random.dart';
 import 'package:threshold_recovery/src/sha256.dart';
@@ -193,20 +195,46 @@ Uint8List _key() {
 }
 
 /// Splits a new key and moves the files out of reach of the collector.
-Future<(List<Uint8List>, Uint8List, List<Uint8List>)> _backup() async {
+Future<(List<Uint8List>, Uint8List, List<Uint8List>)> _backup(
+    int version) async {
   final key = _key();
   final identity = _identity(key);
   final traces = _traces(key, key: true);
-  final files =
-      await ThresholdRecovery.split(secret: key, threshold: 3, total: 5);
+  final files = await ThresholdRecovery.split(
+      secret: key, threshold: 3, total: 5, formatVersion: version);
+  final size = version == 1 ? 32 : 97;
+  final points = _native(3 * size);
   final moved = <Uint8List>[];
   for (final file in files) {
     moved.add(_native(file.length)..setAll(0, file));
     zeroize(file);
   }
-  for (final file in moved) {
-    traces.addAll(_traces(file, from: file.length - 64));
+  for (final (i, file) in moved.indexed) {
+    final start = file.length - 32 - size;
+    for (var from = start; from < start + size - 1; from += 32) {
+      traces.addAll(_traces(file, from: from));
+    }
+    if (i < 3) {
+      points.setAll(i * size, Uint8List.sublistView(file, start, start + size));
+    }
   }
+  if (version == 2) {
+    // What the polynomials hide, and the random seed inside it.
+    final payload = _native(size);
+    Interpolation(Uint8List.fromList([1, 2, 3])).evaluate(points, payload);
+    final seed = _native(32);
+    sha256([Uint8List.sublistView(payload, 32), Uint8List(4)], seed);
+    for (var i = 0; i < 32; i++) {
+      seed[i] ^= payload[i];
+    }
+    traces.addAll(_traces(seed));
+    for (final from in [0, 32, 64]) {
+      traces.addAll(_traces(payload, from: from));
+    }
+    zeroize(payload);
+    zeroize(seed);
+  }
+  zeroize(points);
   return (moved, identity, traces);
 }
 
@@ -224,8 +252,8 @@ Future<void> _expectMismatch(Future<Object> Function() body) async {
   throw StateError('Another identity was accepted');
 }
 
-Future<void> _publicApi() async {
-  final (files, identity, traces) = await _backup();
+Future<void> _publicApi(int version) async {
+  final (files, identity, traces) = await _backup(version);
   for (final file in files.skip(3)) {
     ThresholdRecovery.inspect(file);
     file[file.length - 1] ^= 1;
@@ -246,13 +274,13 @@ Future<void> _publicApi() async {
     ThresholdRecovery.recover,
     ThresholdRecovery.recoverRobust,
   ]) {
-    final (files, _, traces) = await _backup();
+    final (files, _, traces) = await _backup(version);
     await _expectMismatch(() => recover(
         files: files, expectedPublicKey: identity, derivePublicKey: _identity));
     _expectNone('a rejected recovery', traces);
   }
 
-  final (some, _, someTraces) = await _backup();
+  final (some, _, someTraces) = await _backup(version);
   some.last[0] = 0;
   try {
     await ThresholdRecovery.recover(
@@ -262,8 +290,8 @@ Future<void> _publicApi() async {
     _expectNone('a recovery with an unreadable file', someTraces);
   }
 
-  final (good, goodIdentity, goodTraces) = await _backup();
-  final (other, _, otherTraces) = await _backup();
+  final (good, goodIdentity, goodTraces) = await _backup(version);
+  final (other, _, otherTraces) = await _backup(version);
   final robust = await ThresholdRecovery.recoverRobust(
       files: [good[0], other[1], good[2], good[3], good[4]],
       expectedPublicKey: goodIdentity,
@@ -280,6 +308,7 @@ Future<void> _publicApi() async {
       secret: wrong,
       threshold: 3,
       total: 5,
+      formatVersion: version,
       expectedPublicKey: identity,
       derivePublicKey: _identity));
   _expectNone('a rejected split', wrongTraces);
@@ -336,6 +365,94 @@ void _internals() {
   _expectNone('hedged randomness', traces);
 }
 
+/// Notes the state of Apple's timing switch whenever the engine reads it.
+final class _Watched extends ListBase<RecoveryShare> {
+  _Watched(this._shares, this._note);
+  final List<RecoveryShare> _shares;
+  final void Function() _note;
+
+  @override
+  int get length {
+    _note();
+    return _shares.length;
+  }
+
+  @override
+  set length(int value) => _shares.length = value;
+
+  @override
+  RecoveryShare operator [](int index) => _shares[index];
+
+  @override
+  void operator []=(int index, RecoveryShare value) => _shares[index] = value;
+}
+
+/// Every operation on a secret has data-independent timing on systems that offer
+/// it, and leaves the thread of the host as it was, also after an error.
+Future<void> _steadyTiming() async {
+  if (!_process.providesSymbol('timingsafe_enable_if_supported')) return;
+  final enable = _process.lookupFunction<Uint64 Function(), int Function()>(
+      'timingsafe_enable_if_supported');
+  final restore =
+      _process.lookupFunction<Void Function(Uint64), void Function(int)>(
+          'timingsafe_restore_if_supported');
+  int state() {
+    final before = enable();
+    restore(before);
+    return before;
+  }
+
+  final outside = state();
+  final inside = <int>[];
+  Uint8List identity(Uint8List key) {
+    inside.add(state());
+    return Uint8List.fromList(key);
+  }
+
+  final key = _key();
+  final engine = RecoveryEngine(derivePublicKey: identity);
+  Future<List<Uint8List>> split() => ThresholdRecovery.split(
+      secret: Uint8List.fromList(key),
+      threshold: 2,
+      total: 2,
+      expectedPublicKey: key,
+      derivePublicKey: identity);
+  final wrong = Uint8List(32);
+  final work = <String, Future<Object> Function()>{
+    'split': split,
+    'recover': () async => ThresholdRecovery.recover(
+        files: await split(),
+        expectedPublicKey: key,
+        derivePublicKey: identity),
+    'recoverRobust': () async => ThresholdRecovery.recoverRobust(
+        files: await split(),
+        expectedPublicKey: key,
+        derivePublicKey: identity),
+    'splitSecret': () => engine.splitSecret(
+        secret: Uint8List.fromList(key),
+        threshold: 2,
+        totalShares: 2,
+        userLabel: '',
+        expectedPublicKey: key),
+    'combineShares': () async => engine.combineShares(_Watched(
+        [...(await split()).map(RecoveryShare.fromBytes)],
+        () => inside.add(state()))),
+    'a rejected recovery': () async => _expectMismatch(() async =>
+        ThresholdRecovery.recover(
+            files: await split(),
+            expectedPublicKey: wrong,
+            derivePublicKey: identity)).then((_) => 0),
+  };
+  for (final MapEntry(key: name, value: run) in work.entries) {
+    inside.clear();
+    await run();
+    if (inside.isEmpty || inside.contains(outside) || state() != outside) {
+      throw StateError(
+          '$name: outside $outside, inside $inside, then ${state()}');
+    }
+  }
+}
+
 Future<void> main() async {
   // First show that the scanner finds every form, in both kinds of memory.
   final control = _key();
@@ -349,7 +466,9 @@ Future<void> main() async {
     throw StateError('The scanner misses something: $seen');
   }
 
-  await _publicApi();
+  await _publicApi(1);
+  await _publicApi(2);
   _internals();
+  await _steadyTiming();
   print('PASS no secret or share survives in memory');
 }

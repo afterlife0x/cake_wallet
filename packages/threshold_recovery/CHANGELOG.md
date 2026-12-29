@@ -26,6 +26,16 @@ Hardening. Files keep the version-one format and older shares stay readable.
 * Lend the derivation callback a copy that it cannot use to alter the result.
 * Wipe every writable file even if another one is read-only, and refuse read-only
   buffers on native platforms as browsers already did.
+* Turn on Apple's data-independent timing during every split and recovery, on macOS
+  15.2, iOS 18.2 and later.
 * Need no package at run time.
 * Add fault injection, fuzzing and timing tools, scripts for real browsers and
   phones, and vectors from other implementations.
+
+Format 2. Older versions of the SDK cannot read it.
+
+* Write format 2 by default. It protects the key when parts of the shares are
+  seen, notices forged, mixed and relabelled shares, and gives each backup an ID.
+  `formatVersion: 1` keeps writing the old format. Both stay readable.
+* Limit new labels to 1094 bytes, so that the larger files still fit one QR code.
+* Describe both formats in docs/format.md and add a reader in plain Python.

@@ -2,13 +2,15 @@ part of "engine.dart";
 
 /// Public fields from a checksum-checked share. They do not prove its origin.
 /// Anyone can write the label: escape control and direction characters and
-/// limit its length before showing it.
+/// limit its length before showing it. All files of one backup have the same
+/// [backupId]. It is null in format 1, which cannot tell backups apart.
 typedef ShareInfo = ({
   int version,
   int index,
   int threshold,
   int total,
-  String label
+  String label,
+  String? backupId
 });
 
 abstract final class ThresholdRecovery {
@@ -21,7 +23,8 @@ abstract final class ThresholdRecovery {
         index: share.shareIndex,
         threshold: share.threshold,
         total: share.totalShares,
-        label: share.userLabel
+        label: share.userLabel,
+        backupId: share.backupId
       );
     } finally {
       share.dispose();
@@ -32,6 +35,8 @@ abstract final class ThresholdRecovery {
   ///
   /// Pass [expectedPublicKey] with [derivePublicKey] to refuse a secret that
   /// does not belong to the wallet before any share leaves the device.
+  ///
+  /// Use [formatVersion] 1 only while some reader does not know format 2 yet.
   static Future<List<Uint8List>> split({
     required Uint8List secret,
     required int threshold,
@@ -39,18 +44,21 @@ abstract final class ThresholdRecovery {
     String label = '',
     Uint8List? expectedPublicKey,
     PublicKeyDeriver? derivePublicKey,
+    int formatVersion = 2,
   }) async {
     if (derivePublicKey != null && expectedPublicKey == null) {
       memory.zeroize(secret);
       throw ArgumentError('derivePublicKey needs an expectedPublicKey');
     }
-    final shares = RecoveryEngine(derivePublicKey: derivePublicKey)._split(
+    final engine = RecoveryEngine(derivePublicKey: derivePublicKey);
+    final shares = memory.withSteadyTiming(() => engine._split(
         secret,
         threshold,
         total,
         label,
         expectedPublicKey,
-        memory.secretBuffer);
+        formatVersion,
+        memory.secretBuffer));
     final files = <Uint8List>[];
     try {
       for (final share in shares) {
@@ -94,11 +102,13 @@ abstract final class ThresholdRecovery {
       } finally {
         _consume(files);
       }
-      secret = engine._combine(shares);
-      if (!engine.verifyReconstructedSecret(secret, expected)) {
-        throw const IdentityMismatch();
-      }
-      return Uint8List.fromList(secret);
+      return memory.withSteadyTiming<Uint8List>(() {
+        final found = secret = engine._combine(shares);
+        if (!engine.verifyReconstructedSecret(found, expected)) {
+          throw const IdentityMismatch();
+        }
+        return Uint8List.fromList(found);
+      });
     } finally {
       memory.zeroize(secret);
       for (final share in shares) {
@@ -111,9 +121,10 @@ abstract final class ThresholdRecovery {
   /// damaged file or dishonest guardian cannot block a recovery.
   ///
   /// The secret is always right. [rejected] lists the positions in [files] that
-  /// do not fit it, which is a hint and not a proof: when no more than the
-  /// threshold are honest, forgers who cooperate can make an honest share look
-  /// wrong. An exception from [derivePublicKey] counts as a mismatch.
+  /// do not fit it, which is a hint and not a proof. One forged file cannot shift
+  /// the blame, but two or more can cancel out, by chance or on purpose, and make
+  /// an honest one look wrong. Honest files beyond the threshold make that
+  /// unlikely. An exception from [derivePublicKey] counts as a mismatch.
   ///
   /// Looks at [maxAttempts] combinations of each backup at most, and may derive
   /// a public key for each. By default these are all of them for up to 16 files,

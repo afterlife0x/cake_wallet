@@ -39,6 +39,7 @@ def main():
     run('dart', 'format', '--output=none', '--set-exit-if-changed', 'lib', 'example', 'test', 'benchmark', 'tool')
     run(sys.executable, 'test/no_network.py')
     run('dart', 'example/recover.dart')
+    run(sys.executable, 'test/recover_test.py')
     with tempfile.TemporaryDirectory(prefix=NAME + '-') as folder:
         work = Path(folder)
         suite = 'test/sdk_test.dart'

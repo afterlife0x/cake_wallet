@@ -4,7 +4,7 @@ import "dart:typed_data";
 import "memory_browser.dart" if (dart.library.ffi) "memory_native.dart";
 
 export "memory_browser.dart" if (dart.library.ffi) "memory_native.dart"
-    show zeroize;
+    show withSteadyTiming, zeroize;
 
 // Only tests set this, when they compile. Other builds leave the list out.
 const _tracking = bool.fromEnvironment("threshold_recovery.track_buffers");

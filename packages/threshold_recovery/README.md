@@ -24,7 +24,7 @@ Import `package:threshold_recovery/threshold_recovery.dart`.
 | Operation | Contract |
 |---|---|
 | `ThresholdRecovery.split` | Consumes a writable secret, including on failure. Choose 2 ≤ threshold ≤ total ≤ 255. The shares are read back and must rebuild the secret before it is wiped. The caller owns every returned file. |
-| `ThresholdRecovery.inspect` | Reads the file without consuming it. Returns version, index, threshold, total and label. |
+| `ThresholdRecovery.inspect` | Reads the file without consuming it. Returns version, index, threshold, total, label and, in format 2, the backup ID. |
 | `ThresholdRecovery.recover` | Consumes every supplied file. All of them must be good. Checks structure, checksums, parameters, distinct indices, surplus points and the expected identity. The caller owns the returned secret. |
 | `ThresholdRecovery.recoverRobust` | The same, but succeeds while enough good files remain. Also returns the positions of the files that do not fit. Tries every combination for up to 16 files. |
 | `zeroize` | Wipes the supplied writable view. Use a finally block for all buffers you own. |
@@ -44,19 +44,23 @@ The derivation callback receives a borrowed read-only view. Return a fresh publi
 
 Other invalid arguments raise `ArgumentError`. Exceptions from the derivation callback propagate, except in `recoverRobust`, where they count as a mismatch. Avoid logging files and keys.
 
-## File format v1
+## File format
 
-The first four bytes are version 1, index starting at 1, threshold and total. A big-endian unsigned 16-bit length precedes the UTF-8 label. The next 32 bytes hold the share and the last 32 hold SHA-256 over the first four bytes, label and share. The checksum omits the length field. The minimum size is 70 bytes. New labels may use at most 1175 UTF-8 bytes for QR compatibility. The decoder accepts older labels up to the field limit.
+New files use format 2. Format 1 stays readable. The [format description](docs/format.md) is complete enough to write another reader, and [tool/recover.py](tool/recover.py) is one that needs only Python: keep a copy with long-lived backups, in case this SDK is no longer available.
 
-Each byte uses a polynomial over GF(256) with modulus 0x11b. The label is visible and anyone can change it. Use a fresh non-sensitive set identifier, and escape it before display. A checksum detects accidental damage. Exactly the threshold number of points can interpolate a value even if they came from unrelated sets. Authenticate the expected identity independently. Anyone with sufficient shares can recover the value.
+Both formats share the secret byte by byte with polynomials over GF(256) with modulus 0x11b. Format 2 first encodes the secret with OAEP from RFC 8017, together with the header and a random backup ID. Parts of the shares then reveal nothing useful, and forged, mixed or relabelled shares are noticed even without the identity. A file has 151 bytes plus the label, or 70 plus the label in format 1. New labels may use at most 1094 UTF-8 bytes for QR compatibility.
+
+Versions of this SDK before format 2 refuse the new files with a `FormatException`. Until every reader is updated, pass `formatVersion: 1` to `split`.
+
+The label is visible. Escape it before display. A checksum detects accidental damage only: anyone can compute one. Holders who reach the threshold can always build shares of another secret, so authenticate the expected identity independently. Anyone with sufficient shares can recover the value.
 
 `engine.dart` exposes the lower-level `RecoveryEngine` and `RecoveryShare` for hosts that implement their own identity policy. Its raw combination operation omits the public-key check. On native platforms the SDK works on keys and shares outside the managed heap and wipes them. What it returns is ordinary memory, which the garbage collector may copy. Use it and wipe it soon. Strings and other buffers of the host can also leave copies, and browsers manage all memory themselves.
 
-The methods return futures but work synchronously. With forged files `recoverRobust` took up to 0.7 seconds for 16 files and 18 seconds for 255 on an Apple M1, plus one key derivation for each combination it tries. Measure on the target device and use another isolate if needed. `Isolate.run` copies the buffers that its closure uses, and the SDK consumes the copies: wipe the originals yourself.
+The methods return futures but work synchronously. With forged files `recoverRobust` took up to 0.4 seconds for 16 files and 1 second for 255 on an Apple M1. With format 1 it was 0.7 and 18 seconds, plus one key derivation for each combination. Measure on the target device and use another isolate if needed. `Isolate.run` copies the buffers that its closure uses, and the SDK consumes the copies: wipe the originals yourself.
 
-The v1 fixture in [the contract tests](test/sdk_test.dart) checks interpolation and serialization independently of the current writer. This preview makes no compatibility claim for other Shamir file formats.
+Fixtures in [the contract tests](test/sdk_test.dart) check both formats independently of the current writer. This preview makes no compatibility claim for other Shamir file formats.
 
-[Format tests](test/format_contract.dart) also build synthetic points by polynomial long division. They cover every sufficient subset for two to five required shares out of five, legacy labels, large sets and cleanup. Run [the benchmark](benchmark/recovery.dart) on each target before choosing a UI scheduling strategy.
+[Format tests](test/format_contract.dart) also build synthetic points by polynomial long division. They cover every sufficient subset for two to five required shares out of five, long labels, large sets and cleanup, in both formats. Run [the benchmark](benchmark/recovery.dart) on each target before choosing a UI scheduling strategy.
 
 ## Verify a checkout
 

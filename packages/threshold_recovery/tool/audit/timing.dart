@@ -13,6 +13,8 @@ import 'dart:typed_data';
 
 import 'package:threshold_recovery/src/gf256.dart';
 import 'package:threshold_recovery/src/hedged_random.dart';
+import 'package:threshold_recovery/src/memory.dart' show withSteadyTiming;
+import 'package:threshold_recovery/src/oaep.dart';
 import 'package:threshold_recovery/src/sha256.dart';
 
 final random = Random();
@@ -107,8 +109,13 @@ late final int seconds;
 
 void main(List<String> args) {
   seconds = args.isEmpty ? 5 : int.parse(args.first);
+  exitCode = withSteadyTiming(_measureAll); // As every operation on a secret.
+}
+
+int _measureAll() {
   final value = Uint8List(32);
   final shares = Uint8List(96);
+  final encoded = Uint8List(oaepBytes);
   final line = Interpolation(Uint8List.fromList([1, 2, 3]));
   void interpolate(Uint8List v) {
     line.evaluate(v, value);
@@ -126,6 +133,13 @@ void main(List<String> args) {
       final cheap = _Cheap();
       sharePoints(v, 3, 3, () => cheap.nextInt(256), shares);
       sink ^= shares[0];
+    }),
+    measure('OAEP encoding', 32, (v) {
+      oaepEncode(v, value, value, encoded);
+      sink ^= encoded[0];
+    }),
+    measure('OAEP decoding', 97, (v) {
+      sink ^= oaepDecode(v, value, value) ? 1 : 0;
     }),
     measure('SHA-256', 100, (v) {
       sha256([v], value);
@@ -145,14 +159,15 @@ void main(List<String> args) {
       sink ^= branchingMultiply(7, byte);
     }
   });
+  if (sink == 1 << 40) print(sink);
   if (!(control > 4.5 && quiet <= 4.5)) {
     print('A control failed, so this run proves nothing');
-    exitCode = 2;
-  } else if (!results.every((t) => t <= 4.5)) {
-    print('A run time may depend on secrets. Repeat on an idle computer');
-    exitCode = 1;
-  } else {
-    print('PASS no timing dependence detected');
+    return 2;
   }
-  if (sink == 1 << 40) print(sink);
+  if (!results.every((t) => t <= 4.5)) {
+    print('A run time may depend on secrets. Repeat on an idle computer');
+    return 1;
+  }
+  print('PASS no timing dependence detected');
+  return 0;
 }
