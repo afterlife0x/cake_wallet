@@ -12,7 +12,7 @@ The images below show earlier laboratory builds. They illustrate the interaction
 
 | Component | Independent project | Source snapshot |
 |---|---|---|
-| Guardians | [Dart SDK](https://github.com/afterlife0x/threshold_recovery) | [`d51eec5b4c5f`](https://github.com/afterlife0x/threshold_recovery/commit/d51eec5b4c5f94545cdc8a40226b5aa934e22c18) |
+| Guardians | [Dart SDK](https://github.com/afterlife0x/threshold_recovery) | [`2e4bece9744d`](https://github.com/afterlife0x/threshold_recovery/commit/2e4bece9744d438edaaab07160272d8165ebd6f7) |
 | Nearby | [Dart SDK](https://github.com/afterlife0x/nearby_protocol) | [`7601c01a5b2f`](https://github.com/afterlife0x/nearby_protocol/commit/7601c01a5b2f4a0dcf3de16f959c02715c3b5a5f) |
 | Monero multisig | [Dart SDK](https://github.com/afterlife0x/monero_multisig) | [`028a70244a61`](https://github.com/afterlife0x/monero_multisig/commit/028a70244a611d483f48bc1354b6d8dc51fbffd3) |
 | Market widgets for iOS | [Swift integration](https://github.com/afterlife0x/market_widgets_ios) | [`59260f4283ef`](https://github.com/afterlife0x/market_widgets_ios/commit/59260f4283ef7dbd4c5aa193c21521177023ea62) |

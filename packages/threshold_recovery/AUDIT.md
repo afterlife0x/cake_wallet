@@ -154,20 +154,19 @@ injection, the fuzzer with new seeds and the tests in Chrome and Firefox.
 | `verify.py` | Passes in the VM, as a native executable and as JavaScript |
 | `browser.py` | Passes in Chromium 159 as JavaScript and as WebAssembly |
 | `phone.py`, iOS 27.2 simulator, debug build | Passes, including the memory search |
-| The same tests on an iPhone 17e, iOS 27.2.1, release build | Pass, including the memory search, with the version before format 2 |
+| The same tests on an iPhone 17e, iOS 27.2.1, release build | Pass in both formats, including the memory search |
 | `phone.py`, Android 15 emulator, release build for arm64 | The tests pass in both formats. The memory search was only finished with the version before format 2 |
 | Fault injection | 686 faults: 616 detected, 32 do not compile, 38 explained in `accepted.txt`, none unexplained |
 | Fuzzing of both formats, 3 seeds of 55 seconds | 2,053,189 files and 513,723 sets: no undocumented error, no wrong key |
-| Timing, 5 seconds for each function | \|t\| of 1.4 or less for the library and 1.5 for the control without a leak. The one that leaks on purpose is told apart without any overlap |
+| Timing, 5 seconds for each function | \|t\| of 1.4 or less for the library and 1.5 for the control without a leak. On the iPhone 17e, 1.3 and 2.2. The one that leaks on purpose is told apart without any overlap |
 | Memory search, both formats | 12 of 12 runs find nothing. With the working buffers in the managed heap, 5 of 6 runs find copies |
 | One random bit flipped while sharing | `split` stops in 2000 of 2000 runs for each format |
 | Official SLIP-39 vectors | The digest of all 15 valid vectors is right when computed with this arithmetic |
 | Reader without the SDK, `tool/recover.py` | 50 recoveries of 10 backups, and it refuses the damaged, forged, mixed and impossible files |
 | Slowest search of `recoverRobust` | 0.4 seconds for 16 files and 1 second for 255. In format 1, 0.7 and 18 seconds plus the key derivations |
 
-Not tested: format 2 on a physical phone, any physical Android phone, Safari, and run
-times on processors other than the M1 and the A19. CI repeats the memory search on
-Linux and macOS.
+Not tested: any physical Android phone, Safari, and run times on processors other than
+the M1 and the A19. CI repeats the memory search on Linux and macOS.
 
 ## Run times
 
