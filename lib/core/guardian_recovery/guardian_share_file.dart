@@ -11,11 +11,11 @@ final class GuardianSharePassphraseException implements Exception {
 
 /// Transport format for manually exported Guardian shares.
 ///
-/// A share is exported either as the raw CakeShare v1 binary or, when the user
+/// A share is exported either as the raw CakeShare binary or, when the user
 /// chooses a passphrase, inside an encrypted envelope. The underlying [backup]
 /// payload is authenticated (XChaCha20-Poly1305) and uses the low-entropy
 /// password version because the passphrase is chosen by the user. The envelope
-/// byte keeps encrypted shares distinct from the raw CakeShare v1 format.
+/// byte keeps encrypted shares distinct from raw ones, which start with 1 or 2.
 final class GuardianShareFile {
   static const encryptedVersion = 0xC1;
   static const minPassphraseLength = 12;
@@ -26,7 +26,7 @@ final class GuardianShareFile {
       bytes.isNotEmpty && bytes.first == encryptedVersion;
 
   /// Serializes [share] for a file or QR. Without [passphrase] the result is the
-  /// raw CakeShare v1 binary. The caller owns and must zeroize the result.
+  /// raw CakeShare binary. The caller owns and must zeroize the result.
   static Future<Uint8List> export(CakeShare share, {String? passphrase}) async =>
       passphrase == null ? share.toBytes() : encrypt(share, passphrase);
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
@@ -391,9 +390,7 @@ abstract class GuardianBackupViewModelBase with Store {
       final candidate = RecoveryShare.fromBytes(bytes);
       next = candidate;
       final imported = [...shares, ...batch];
-      if (candidate.threshold < 3 || utf8.encode(candidate.userLabel).length > maxLabelBytes) {
-        throw const FormatException('Unsupported share.');
-      }
+      if (candidate.threshold < 3) throw const FormatException('Unsupported share.');
       if (imported.any((s) =>
           s.userLabel != candidate.userLabel ||
           s.threshold != candidate.threshold ||

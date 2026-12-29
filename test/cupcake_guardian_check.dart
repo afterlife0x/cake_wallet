@@ -11,10 +11,12 @@ Future<void> main(List<String> args) async {
   final scalar = Uint8List(32)..[0] = 1;
   final address = Monero.fromPrivateSpendKey(scalar).primaryAddress;
   final spend = '01${'00' * 31}';
-  for (final seed in [
-    null,
-    bip39.entropyToMnemonic('ab' * 16),
-    bip39.entropyToMnemonic('cd' * 32),
+  for (final (seed, format) in [
+    for (final format in [1, 2]) ...[
+      (null, format),
+      (bip39.entropyToMnemonic('ab' * 16), format),
+      (bip39.entropyToMnemonic('cd' * 32), format),
+    ],
   ]) {
     final shares = await GuardianKeys.split(
       threshold: 3,
@@ -23,6 +25,7 @@ Future<void> main(List<String> args) async {
       zcashSeed: seed,
       moneroSpend: seed == null ? spend : null,
       moneroAddress: seed == null ? address : null,
+      formatVersion: format,
     );
     try {
       final process = await Process.start(args.single, []);
@@ -67,5 +70,5 @@ Future<void> main(List<String> args) async {
       }
     }
   }
-  print('3-of-5 custody and recovery passed for Monero and 12/24-word Zcash.');
+  print('3-of-5 custody and recovery passed for Monero and 12/24-word Zcash, in both formats.');
 }

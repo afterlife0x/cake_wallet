@@ -36,7 +36,7 @@ only; file and QR shares work on every platform.
 
 | Path | Responsibility |
 |---|---|
-| `packages/cake_recovery_engine/` | Shamir over GF(256) and the CakeShare v1 format. No I/O. |
+| `packages/cake_recovery_engine/` | Shamir over GF(256) and the share formats 1 and 2, from `packages/threshold_recovery/`. No I/O. |
 | `lib/core/guardian_recovery/guardian_keys.dart` | Wallet secret derivation, labels, identity commitments, recovery checks. |
 | `lib/core/guardian_recovery/guardian_roster.dart` | `GRD1` local archive encoding. |
 | `lib/core/guardian_recovery/guardian_archive.dart` | Encrypted local archive, iOS Secure Enclave bridge, rename staging. |
@@ -63,7 +63,9 @@ reconstructs a wallet: it stores and returns one encrypted share.
 ### 3.1 Shamir
 
 Each of the 32 secret bytes is shared with an independent random polynomial of
-degree `t - 1` over GF(256) (modulus `0x11b`). Coefficients come from
+degree `t - 1` over GF(256) (modulus `0x11b`). Format 2 first mixes the secret
+with random bytes and the header (OAEP) and shares the 97 bytes that result in the
+same way. Coefficients come from
 `Random.secure()` combined with an HMAC of the secret, x-values are `1..n`,
 evaluation uses Horner's method and reconstruction uses Lagrange interpolation
 at zero. Before the secret is wiped, the engine rebuilds it from the new shares
@@ -109,7 +111,7 @@ trusted copy before restoring.
 
 See [`guardian_share_format.md`](guardian_share_format.md): `0xC1 ‖ cake_backup`
 v2 payload (PBKDF2-HMAC-SHA512 with 120 000 iterations, XChaCha20-Poly1305), or
-the raw CakeShare v1 when the user exports without a passphrase.
+the raw share when the user exports without a passphrase.
 
 ### 3.4 Local archive
 
@@ -141,9 +143,9 @@ mode. The HPKE `info` is the exact request text and the reply starts with
 3. Cake seals `receipt ‖ CakeShare` to that key (**deposit-reply**). Retrying
    the same offer and recipient returns the same envelope; a different share is
    refused.
-4. Cupcake checks the binding and the share structure, stores the envelope and
-   returns the **receipt**. Cake marks the share delivered when the receipt
-   matches.
+4. Cupcake checks the binding and the share structure (`Transfer.setID`, which
+   knows formats 1 and 2), stores the envelope and returns the **receipt**. Cake
+   marks the share delivered when the receipt matches.
 5. Recovery: the owner's new device creates a **recovery** request (a fresh
    public key). The custodian compares its code with the owner and returns the
    share sealed to that key (**recovery-reply**).

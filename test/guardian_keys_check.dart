@@ -9,10 +9,12 @@ Future<void> main() async {
   final scalar = Uint8List(32)..[0] = 1;
   final address = Monero.fromPrivateSpendKey(scalar).primaryAddress;
   final spend = '01${'00' * 31}';
-  for (final seed in [
-    null,
-    bip39.entropyToMnemonic('ab' * 16),
-    bip39.entropyToMnemonic('cd' * 32),
+  for (final (seed, format) in [
+    for (final format in [1, 2]) ...[
+      (null, format),
+      (bip39.entropyToMnemonic('ab' * 16), format),
+      (bip39.entropyToMnemonic('cd' * 32), format),
+    ],
   ]) {
     final shares = await GuardianKeys.split(
       threshold: 3,
@@ -21,6 +23,7 @@ Future<void> main() async {
       zcashSeed: seed,
       moneroSpend: seed == null ? spend : null,
       moneroAddress: seed == null ? address : null,
+      formatVersion: format,
     );
     try {
       final imported = <CakeShare>[];

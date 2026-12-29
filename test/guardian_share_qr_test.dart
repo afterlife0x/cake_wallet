@@ -12,8 +12,11 @@ import 'package:cake_wallet/core/guardian_recovery/guardian_share_file.dart';
 import 'package:cake_wallet/core/guardian_recovery/guardian_share_qr.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+final _formats = ValueVariant<int>({1, 2});
+
 void main() {
   testWidgets('encrypted guardian QR decodes and restores with file shares', (tester) async {
+    final format = _formats.currentValue!;
     await tester.runAsync(() async {
       final address = Monero.fromPrivateSpendKey(Uint8List(32)..[0] = 1).primaryAddress;
       final shares = await GuardianKeys.split(
@@ -21,7 +24,8 @@ void main() {
           count: 5,
           height: 99,
           moneroSpend: '01${'00' * 31}',
-          moneroAddress: address);
+          moneroAddress: address,
+          formatVersion: format);
       final encryptedFile =
           await GuardianShareFile.export(shares[1], passphrase: 'file-passphrase-2026');
       final rawFile = await GuardianShareFile.export(shares[2]);
@@ -61,5 +65,5 @@ void main() {
       expect(keys.spend, '01${'00' * 31}');
       expect(keys.height, 99);
     });
-  });
+  }, variant: _formats);
 }

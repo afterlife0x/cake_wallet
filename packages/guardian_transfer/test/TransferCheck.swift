@@ -1,4 +1,4 @@
-// Input/output are synthetic CakeShare v1 values encoded for the test pipe.
+// Input/output are synthetic CakeShare values of both formats, encoded for the test pipe.
 import CryptoKit
 import Foundation
 
@@ -12,8 +12,9 @@ struct TransferCheck {
   @available(macOS 14, *)
   static func roundTrip(_ share: Data, other: Data) throws -> Data {
     let id = try Transfer.setID(share)
+    let label = other[0] == 1 ? 6..<(other.count - 64) : 22..<(other.count - 129)
     let expected: [String: Any] = [
-      "label": String(decoding: other[6..<(other.count - 64)], as: UTF8.self),
+      "label": String(decoding: other[label], as: UTF8.self),
       "threshold": Int(other[2]), "total": Int(other[3]), "indexes": [Int(other[1])],
     ]
     try Transfer.validateRecovery(share, alongside: expected)
@@ -100,9 +101,24 @@ struct TransferCheck {
         Transfer.packet("recovery-reply", altered),
         key: replacementPhone, purpose: .recovery)
     }
-    var badShare = share
-    badShare[badShare.count - 1] ^= 1
-    mustReject { _ = try Transfer.setID(badShare) }
+    for index in share.indices {
+      var badShare = share
+      badShare[index] ^= 1
+      mustReject { _ = try Transfer.setID(badShare) }
+      mustReject { _ = try Transfer.setID(share.prefix(index)) }
+    }
+    var longer = share
+    longer.insert(0, at: share.count - 32)
+    mustReject { _ = try Transfer.setID(longer) }
+    for format: UInt8 in [0, 3] {
+      // An unknown format with the right checksum.
+      var unknown = share
+      unknown[0] = format
+      let end = share.count - 32
+      let checked = share[0] == 1 ? unknown[..<4] + unknown[6..<end] : unknown[..<end]
+      unknown.replaceSubrange(end..., with: Data(SHA256.hash(data: checked)))
+      mustReject { _ = try Transfer.setID(unknown) }
+    }
     return try Transfer.open(reply, key: replacementPhone, purpose: .recovery)
   }
   static func main() throws {

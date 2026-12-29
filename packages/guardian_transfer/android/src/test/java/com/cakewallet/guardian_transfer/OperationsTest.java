@@ -7,7 +7,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
@@ -18,12 +17,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * The plugin methods end to end (Operations) with software stand-ins for the Keystore, the
  * encrypted file and the device authentication. Owner = Cake Wallet, custodian = Cupcake.
  */
+@RunWith(Parameterized.class)
 public class OperationsTest {
+    @Parameters(name = "format {0}")
+    public static Object[] formats() {
+        return new Object[] {1, 2};
+    }
+
+    /** The format of the shares. Cupcake keeps both. */
+    @Parameter
+    public int format;
+
     private final SecureRandom random = new SecureRandom();
 
     static final class FakeKeys implements Operations.Keys {
@@ -115,7 +128,7 @@ public class OperationsTest {
     public void depositReturnAndForget() throws Exception {
         Phone cake = new Phone(random);
         Phone cupcake = new Phone(random);
-        byte[] share = TestShares.share(1, random);
+        byte[] share = TestShares.share(format, 1, random);
 
         String offer = (String) cake.call("offer", "text", "");
         assertEquals(offer, cake.call("offer", "text", offer));
@@ -169,7 +182,7 @@ public class OperationsTest {
         String offer2 = (String) cake.call("offer", "text", "");
         String reply2 = (String) cupcake.call("answerOffer", "text", offer2);
         @SuppressWarnings("unchecked")
-        Map<String, Object> sent2 = (Map<String, Object>) cake.call("send", "text", reply2, "offer", offer2, "share", TestShares.share(2, random));
+        Map<String, Object> sent2 = (Map<String, Object>) cake.call("send", "text", reply2, "offer", offer2, "share", TestShares.share(format, 2, random));
         assertEquals("sameBackup:" + TestShares.ID, code(() -> cupcake.call("accept", "text", sent2.get("text"), "name", "Two")));
         // Another phone cannot accept it.
         Phone stranger = new Phone(random);
@@ -184,8 +197,8 @@ public class OperationsTest {
         String returned = (String) cupcake.call("return", "id", TestShares.ID, "text", request);
         int keysBefore = cake.keys.keys.size();
         Map<String, Object> existing = new HashMap<>();
-        byte[] other = TestShares.share(3, random);
-        existing.put("label", new String(Arrays.copyOfRange(other, 6, other.length - 64), StandardCharsets.UTF_8));
+        byte[] other = TestShares.share(format, 3, random);
+        existing.put("label", TestShares.label(other));
         existing.put("threshold", 3);
         existing.put("total", 5);
         existing.put("indexes", Arrays.asList(1));
@@ -214,7 +227,7 @@ public class OperationsTest {
         String offer = (String) cake.call("offer", "text", "");
         String reply = (String) cupcake.call("answerOffer", "text", offer);
         @SuppressWarnings("unchecked")
-        Map<String, Object> sent = (Map<String, Object>) cake.call("send", "text", reply, "offer", offer, "share", TestShares.share(1, random));
+        Map<String, Object> sent = (Map<String, Object>) cake.call("send", "text", reply, "offer", offer, "share", TestShares.share(format, 1, random));
         cupcake.now += VaultModel.LIFETIME + 1;
         assertEquals("expired", code(() -> cupcake.call("inspectImport", "text", sent.get("text"))));
         assertEquals("expired", code(() -> cupcake.call("accept", "text", sent.get("text"), "name", "Late")));

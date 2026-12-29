@@ -11,7 +11,7 @@ telemetry.
 
 | Call | Ownership |
 |---|---|
-| `splitSecret(secret:, threshold:, totalShares:, userLabel:, expectedPublicKey:)` | Consumes and wipes the writable 32-byte `secret`, also on invalid parameters. Refuses an all-zero secret and, with `expectedPublicKey`, a secret of another identity. Rebuilds the secret from the new shares before wiping it. Returns `CakeShare` objects owned by the caller. |
+| `splitSecret(secret:, threshold:, totalShares:, userLabel:, expectedPublicKey:, formatVersion:)` | Consumes and wipes the writable 32-byte `secret`, also on invalid parameters. Refuses an all-zero secret and, with `expectedPublicKey`, a secret of another identity. Rebuilds the secret from the new shares before wiping it. Returns `CakeShare` objects owned by the caller. |
 | `share.shareBytes`, `share.checksum`, `share.toBytes()` | Each call returns a new buffer. The caller wipes it with `zeroize` after use. |
 | `CakeShare.fromBytes(bytes)` | Validates structure and checksum and copies the content. The caller keeps and wipes `bytes`. |
 | `combineShares(shares)` | Consumes **every** supplied share, including on failure. Shares beyond the threshold are checked against the same polynomial before the secret is returned. |
@@ -20,7 +20,7 @@ telemetry.
 | `verifyReconstructedSecret(secret, expectedPublicKey)` | Optional check through a chain-specific `derivePublicKey` adapter. |
 
 Parameters: `2 <= t <= n <= 255`. Cake Wallet applies a stricter application
-policy of `t >= 3`. New labels are limited to `maxLabelBytes` (1175 UTF-8 bytes)
+policy of `t >= 3`. New labels are limited to `maxLabelBytes` (1094 UTF-8 bytes)
 so that one share always fits a single version 40 level-Q QR code.
 
 ### Recovery contract
@@ -37,33 +37,26 @@ Errors carry the position of the share that causes them when it is known:
 `CorruptShareException`, `IncompatibleSharesException`, `DuplicateShareException`.
 
 The engine accepts legacy labels that fit the two-byte length field. The
-1,175-byte limit applies when creating shares. Check the final encoded size
+1,094-byte limit applies when creating shares. Check the final encoded size
 again if adding an encryption envelope or other framing. The engine is
 synchronous CPU work behind a Future. Benchmark maximum sets on the target
 device before processing large batches on a UI isolate.
 
-## CakeShare v1 format
+## Share formats
 
-All integers are big-endian. Size is `70 + L` bytes.
+The engine reads formats 1 and 2, which
+[the SDK describes byte by byte](../threshold_recovery/docs/format.md). `splitSecret`
+makes format 2 unless `formatVersion` says otherwise. Cake Wallet asks for format 1
+until every Cupcake can read format 2.
 
-| Offset | Bytes | Field |
-|---:|---:|---|
-| 0 | 1 | Format version, `1` |
-| 1 | 1 | Share index `i`, `1..n` |
-| 2 | 1 | Threshold `t` |
-| 3 | 1 | Total shares `n` |
-| 4 | 2 | Label length `L` |
-| 6 | `L` | UTF-8 label |
-| 6 + L | 32 | Shamir value `f(i)` |
-| 38 + L | 32 | SHA-256 of `version‖index‖t‖n‖label‖value` |
-
-The checksum detects accidental corruption only. It is not a signature: wallet
-identity must be verified by the caller (Cake Wallet's `GuardianKeys` checks a
+The checksum of a share detects accidental corruption only. It is not a signature:
+wallet identity must be verified by the caller (Cake Wallet's `GuardianKeys` checks a
 domain-separated identity commitment before returning wallet material).
 
 ## Algorithm
 
-Each secret byte is shared independently with a random polynomial of degree
+Each byte of the secret, or in format 2 of its OAEP encoding, is shared
+independently with a random polynomial of degree
 `t - 1` over GF(256) (modulus `x^8 + x^4 + x^3 + x + 1`). Coefficients come from
 `Random.secure()` combined with an HMAC of the secret, so that a predictable
 generator alone does not reveal it. x-values are `1..n`, evaluation uses Horner's

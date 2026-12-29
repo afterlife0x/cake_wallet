@@ -178,7 +178,6 @@ final class Transfer {
                 Arrays.copyOfRange(data, 97, data.length));
     }
 
-    // Mirrors CakeShare v1. Only Cake reconstructs or derives wallet keys.
     static void validateRecovery(byte[] share, Object existingArgument) throws Failure {
         setID(share);
         if (!(existingArgument instanceof Map)) return;
@@ -197,28 +196,40 @@ final class Transfer {
             throw Failure.invalid();
         }
         for (Object item : list) if (integer(item) == index) throw Failure.invalid();
-        byte[] metadata = Arrays.copyOfRange(share, 6, share.length - 64);
-        if (!Arrays.equals(metadata, ((String) label).getBytes(StandardCharsets.UTF_8))) {
+        if (!Arrays.equals(label(share), ((String) label).getBytes(StandardCharsets.UTF_8))) {
             throw Failure.invalid();
         }
     }
 
-    static String setID(byte[] share) throws Failure {
+    /**
+     * The label of a share whose layout and checksum are right. Mirrors both formats of the
+     * threshold_recovery SDK. Format 2 has a backup ID of 16 bytes before the length of the
+     * label, 97 bytes of points instead of 32 and a checksum that also covers that length.
+     * Only Cake reconstructs or derives wallet keys.
+     */
+    private static byte[] label(byte[] share) throws Failure {
         int count = share.length;
         if (count < 70 || count > 1245) throw Failure.invalid();
         int b0 = share[0] & 0xff, b1 = share[1] & 0xff, b2 = share[2] & 0xff, b3 = share[3] & 0xff;
-        if (b0 != 1 || b1 == 0 || b1 > b3 || b2 < 3 || b2 > b3) throw Failure.invalid();
-        int size = (share[4] & 0xff) * 256 + (share[5] & 0xff);
-        if (count != size + 70) throw Failure.invalid();
-        byte[] checked = Hpke.concat(Arrays.copyOfRange(share, 0, 4),
-                Arrays.copyOfRange(share, 6, 38 + size));
+        if (b0 < 1 || b0 > 2 || b1 == 0 || b1 > b3 || b2 < 3 || b2 > b3) throw Failure.invalid();
+        int start = b0 == 1 ? 6 : 22;
+        int points = b0 == 1 ? 32 : 97;
+        int end = start + (share[start - 2] & 0xff) * 256 + (share[start - 1] & 0xff);
+        if (count != end + points + 32) throw Failure.invalid();
+        byte[] checked = Hpke.concat(Arrays.copyOfRange(share, 0, b0 == 1 ? 4 : start),
+                Arrays.copyOfRange(share, start, end + points));
         if (!Arrays.equals(sha256(checked), Arrays.copyOfRange(share, count - 32, count))) {
             throw Failure.invalid();
         }
+        return Arrays.copyOfRange(share, start, end);
+    }
+
+    static String setID(byte[] share) throws Failure {
+        byte[] label = label(share);
         Object parsed;
         try {
             // iOS reports malformed JSON here as "storage" (NSCocoaErrorDomain); "invalid" here.
-            parsed = Json.parse(Arrays.copyOfRange(share, 6, 6 + size));
+            parsed = Json.parse(label);
         } catch (Json.SyntaxError e) {
             throw Failure.invalid();
         }

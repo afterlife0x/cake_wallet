@@ -8,8 +8,17 @@ import 'package:cake_wallet/core/guardian_recovery/guardian_keys.dart';
 import 'package:cake_wallet/core/guardian_recovery/guardian_roster.dart';
 
 Future<void> main() async {
+  for (final format in [1, 2]) {
+    await _check(format);
+  }
+  print(
+      'PASS: binary archive, legacy decoding, truncation, subset recovery, extra-share consistency, Zcash commitment, in both formats.');
+}
+
+Future<void> _check(int format) async {
   final seed = bip39.entropyToMnemonic('ab' * 16);
-  final original = await GuardianKeys.split(threshold: 3, count: 5, height: 42, zcashSeed: seed);
+  final original = await GuardianKeys.split(
+      threshold: 3, count: 5, height: 42, zcashSeed: seed, formatVersion: format);
   final bytes = original.map((s) => s.toBytes()).toList();
   final roster = GuardianRoster({
     'threshold': 3,
@@ -21,7 +30,8 @@ Future<void> main() async {
       secret: Uint8List(32)..fillRange(0, 32, 9),
       threshold: 3,
       totalShares: 5,
-      userLabel: original.first.userLabel);
+      userLabel: original.first.userLabel,
+      formatVersion: format);
   try {
     if ((decoded.metadata['names'] as List).first != 'A') throw StateError('Names changed.');
     for (var i = 0; i < bytes.length; i++) {
@@ -52,6 +62,10 @@ Future<void> main() async {
       throw StateError('Accepted a share outside the recovered polynomial.');
     } on CorruptShareException {
       // Expected, even though the additional share is individually well formed.
+      if (format != 1) rethrow;
+    } on IncompatibleSharesException {
+      // Format 2 names the other backup, although both have the same label.
+      if (format != 2) rethrow;
     }
 
     try {
@@ -72,8 +86,6 @@ Future<void> main() async {
     } finally {
       old.dispose();
     }
-    print(
-        'PASS: binary archive, legacy decoding, truncation, subset recovery, extra-share consistency, Zcash commitment.');
   } finally {
     zeroize(packed);
     roster.dispose();

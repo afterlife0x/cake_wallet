@@ -65,6 +65,9 @@ Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
   expect(finder, findsOneWidget);
 }
 
+/// Guardians hold shares of both formats.
+final _formats = ValueVariant<int>({1, 2});
+
 void main() {
   final spendKey = Uint8List(32)..[0] = 1;
   final address = Monero.fromPrivateSpendKey(spendKey).primaryAddress;
@@ -161,6 +164,7 @@ void main() {
   });
 
   testWidgets('restores from an encrypted file, a raw file and an encrypted QR', (tester) async {
+    final format = _formats.currentValue!;
     late Directory dir;
     late String qrText;
     await tester.runAsync(() async {
@@ -169,7 +173,8 @@ void main() {
           count: 5,
           height: 3141592,
           moneroSpend: '01${'00' * 31}',
-          moneroAddress: address);
+          moneroAddress: address,
+          formatVersion: format);
       dir = await Directory.systemTemp.createTemp('guardian-mixed-');
       try {
         final encryptedFile =
@@ -269,9 +274,10 @@ void main() {
     expect(wallet.height, 3141592);
     expect(wallet.guardianShares, hasLength(3));
     wallet.clearGuardianShares();
-  });
+  }, variant: _formats);
 
   testWidgets('a damaged and a forged file do not stop the recovery', (tester) async {
+    final format = _formats.currentValue!;
     late Directory dir;
     await tester.runAsync(() async {
       dir = await Directory.systemTemp.createTemp('guardian-forged-');
@@ -280,15 +286,18 @@ void main() {
           count: 5,
           height: 7,
           moneroSpend: '01${'00' * 31}',
-          moneroAddress: address);
+          moneroAddress: address,
+          formatVersion: format);
       for (final share in shares) {
         final bytes = share.toBytes();
-        final value = bytes.length - 64;
+        final value = bytes.length - (format == 1 ? 64 : 129);
+        final checksum = bytes.length - 32;
         // Share 2 comes from a guardian who changed it and repaired the checksum.
         if (share.shareIndex == 2) {
           bytes[value] ^= 1;
-          final checked = [...bytes.take(4), ...bytes.sublist(6, value + 32)];
-          bytes.setAll(value + 32, sha256.convert(checked).bytes);
+          // In format 1 it leaves out the two bytes with the length of the label.
+          final checked = [...bytes.take(format == 1 ? 4 : 6), ...bytes.sublist(6, checksum)];
+          bytes.setAll(checksum, sha256.convert(checked).bytes);
         }
         if (share.shareIndex == 3) bytes[value] ^= 1;
         await File('${dir.path}/guardian-${share.shareIndex}.cake').writeAsBytes(bytes);
@@ -300,7 +309,8 @@ void main() {
           count: 5,
           height: 7,
           moneroSpend: '01${'00' * 31}',
-          moneroAddress: address);
+          moneroAddress: address,
+          formatVersion: format);
       await File('${dir.path}/guardian-6.cake').writeAsBytes(others.last.toBytes());
       for (final share in others) {
         share.dispose();
@@ -372,5 +382,5 @@ void main() {
       share.dispose();
     }
     wallet.clearGuardianShares();
-  });
+  }, variant: _formats);
 }

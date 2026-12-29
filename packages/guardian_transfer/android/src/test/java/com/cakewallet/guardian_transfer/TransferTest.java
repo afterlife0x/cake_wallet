@@ -16,9 +16,23 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /** The checks of test/TransferCheck.swift, on the Java port. */
+@RunWith(Parameterized.class)
 public class TransferTest {
+    @Parameters(name = "format {0}")
+    public static Object[] formats() {
+        return new Object[] {1, 2};
+    }
+
+    /** The format of the shares. Cupcake keeps both. */
+    @Parameter
+    public int format;
+
     private final SecureRandom random = new SecureRandom();
     private final long now = System.currentTimeMillis();
 
@@ -49,7 +63,7 @@ public class TransferTest {
 
     private static Map<String, Object> expected(byte[] other) {
         Map<String, Object> map = new HashMap<>();
-        map.put("label", new String(Arrays.copyOfRange(other, 6, other.length - 64), StandardCharsets.UTF_8));
+        map.put("label", TestShares.label(other));
         map.put("threshold", other[2] & 0xff);
         map.put("total", other[3] & 0xff);
         map.put("indexes", Collections.singletonList(other[1] & 0xff));
@@ -58,8 +72,8 @@ public class TransferTest {
 
     @Test
     public void roundTripLikeTransferCheck() throws Exception {
-        byte[] share = TestShares.share(1, random);
-        byte[] other = TestShares.share(2, random);
+        byte[] share = TestShares.share(format, 1, random);
+        byte[] other = TestShares.share(format, 2, random);
         String id = Transfer.setID(share);
         assertEquals(TestShares.ID, id);
         Transfer.validateRecovery(share, expected(other));
@@ -200,7 +214,7 @@ public class TransferTest {
 
     @Test
     public void shareChecks() throws Exception {
-        byte[] share = TestShares.share(2, random);
+        byte[] share = TestShares.share(format, 2, random);
         assertEquals(TestShares.ID, Transfer.setID(share));
         String[] invalid = {
                 "[\"cake-ios-3\",\"monero\",\"0123456789ABCDEF0123456789abcdef\",1,\"" + TestShares.IDENTITY + "\"]",
@@ -217,7 +231,7 @@ public class TransferTest {
                 "{\"a\":1}",
         };
         for (String metadata : invalid) {
-            byte[] bad = TestShares.share(1, 3, 5, metadata, random);
+            byte[] bad = TestShares.share(format, 1, 3, 5, metadata, random);
             assertEquals(metadata, "invalid", code(() -> Transfer.setID(bad)));
         }
         String[] valid = {
@@ -228,13 +242,29 @@ public class TransferTest {
                 "[\"cake-ios-1\",\"monero\",\"" + TestShares.ID + "\",1,\"" + new String(new char[95]).replace('\0', '4') + "\"]",
         };
         for (String metadata : valid) {
-            assertEquals(metadata, TestShares.ID, Transfer.setID(TestShares.share(1, 3, 5, metadata, random)));
+            assertEquals(metadata, TestShares.ID, Transfer.setID(TestShares.share(format, 1, 3, 5, metadata, random)));
         }
-        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(0, 3, 5, TestShares.metadata(TestShares.ID), random))));
-        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(6, 3, 5, TestShares.metadata(TestShares.ID), random))));
-        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(1, 2, 5, TestShares.metadata(TestShares.ID), random))));
+        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(format, 0, 3, 5, TestShares.metadata(TestShares.ID), random))));
+        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(format, 6, 3, 5, TestShares.metadata(TestShares.ID), random))));
+        assertEquals("invalid", code(() -> Transfer.setID(TestShares.share(format, 1, 2, 5, TestShares.metadata(TestShares.ID), random))));
         byte[] truncated = Arrays.copyOf(share, share.length - 1);
         assertEquals("invalid", code(() -> Transfer.setID(truncated)));
+        for (int i = 0; i < share.length; i++) {
+            byte[] changed = share.clone();
+            changed[i] ^= 1;
+            assertEquals("byte " + i, "invalid", code(() -> Transfer.setID(changed)));
+        }
+        byte[] longer = Hpke.concat(Arrays.copyOf(share, share.length - 32), new byte[1],
+                Arrays.copyOfRange(share, share.length - 32, share.length));
+        assertEquals("invalid", code(() -> Transfer.setID(longer)));
+        for (int unknown : new int[] {0, 3, 255}) {
+            byte[] other = TestShares.share(unknown, 2, random);
+            assertEquals("format " + unknown, "invalid", code(() -> Transfer.setID(other)));
+        }
+        for (int length = 0; length < share.length; length++) {
+            byte[] start = Arrays.copyOf(share, length);
+            assertEquals("length " + length, "invalid", code(() -> Transfer.setID(start)));
+        }
     }
 
     @Test
