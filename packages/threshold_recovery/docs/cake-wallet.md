@@ -4,7 +4,7 @@ Guardians is a recovery feature in the [afterlife0x Cake Wallet fork](https://gi
 
 ## Create and restore a backup
 
-Use an unfunded, disposable software Monero wallet. The reference app exposes Guardians on supported mainnet wallets and requires at least three shares to recover.
+Use an unfunded, disposable software Monero wallet. The reference app exposes Guardians on supported mainnet wallets and requires at least three shares to recover. It reads both [share formats](format.md) and still writes format 1, because older versions of Cupcake refuse format 2.
 
 1. In Cake Wallet, open **Settings → Guardians**. Set **Guardians** and **Required to recover** to **3**, then tap **Create guardian shares**.
 2. Export each share separately using the protection offered by the app. Keep the three exports in separate test locations.
@@ -15,7 +15,7 @@ Use an unfunded, disposable software Monero wallet. The reference app exposes Gu
   <img src="https://github.com/afterlife0x/cake_wallet/blob/main/docs/community/12-import-recovery-shares.png?raw=true" width="220" alt="Cake Wallet recovery options including Choose .cake files">
 </p>
 
-Screens from an earlier Cake Wallet lab build. See the [original Guardians gallery](https://github.com/afterlife0x/cake_wallet/tree/main#guardians).
+Screens of the Cake Wallet fork. See the [Guardians gallery](https://github.com/afterlife0x/cake_wallet/tree/main#guardians).
 
 ```mermaid
 flowchart LR

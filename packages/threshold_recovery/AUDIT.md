@@ -177,17 +177,12 @@ A19 did, until the SDK turned on Apple's switch for data-independent timing:
 | Input on the A19 | \|t\| without the switch | \|t\| with it |
 |---|---|---|
 | Multiplication, 256 zeros or random bytes | 158, zeros take 2% less time | 1.4 |
-| Multiplication, one byte repeated 256 times or random bytes | 152, 2% less | 0.7 |
-| Multiplication, bytes with few bits set or with many | 1.2 | 0.9 |
-| Multiplication, one random-looking value or others | 0.4 | Not measured |
 | Interpolation, 96 zeros or random bytes | 25, 0.1% less | 0.6 |
-| Interpolation, one byte repeated 96 times or random bytes | 12, 0.1% less | 0.6 |
-| Interpolation, bytes with few bits set or with many | 1.1 | 1.4 |
-| Interpolation, one random-looking value or others | 1.8 | Not measured |
 
 Only a byte that repeats many times within one operation made a difference, which
-does not happen in a random key or its shares. This would fit a processor that
-guesses the values it loads, but the measurements do not prove the cause.
+does not happen in a random key or its shares. Other inputs, such as bytes with few
+bits set, stayed at 1.8 or less. The difference would fit a processor that guesses
+the values it loads, but the measurements do not prove the cause.
 
 The SDK now turns the switch on during every split and recovery, and then restores
 the state it found. It took up to 6% more time. macOS 15.2, iOS 18.2 and later have
