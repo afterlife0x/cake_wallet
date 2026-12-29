@@ -67,7 +67,7 @@ flutter build apk --debug --target-platform android-arm64 --dart-define=CAKE_AND
 
 ## Cupcake
 
-Cupcake includes Cake Wallet as the submodule `external/cake_wallet`. Until that submodule includes the Android plugins, point the shared packages at a checkout of this fork with a gitignored `pubspec_overrides.yaml`:
+Cupcake includes Cake Wallet, with the Android plugins, as the submodule `external/cake_wallet`. To build against another checkout of this fork, point the shared packages at it with a gitignored `pubspec_overrides.yaml`:
 
 ```yaml
 # Replaces the dependency_overrides of pubspec.yaml as a whole, so repeat them here.

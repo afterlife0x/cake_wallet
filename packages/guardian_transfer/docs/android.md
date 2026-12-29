@@ -127,7 +127,7 @@ in its own `try`:
    a device that lost hardware support.
 
 The iOS block and its order did not change. The Android multisig wipe follows, as before.
-The Cake Wallet Guardian archive (`guardians.cake` in the wallet directory) is encrypted
+The Cake Wallet Guardian archive (`guardians.enc` in the wallet directory) is encrypted
 with the wallet password. The duress flow deletes it with the wallet directories.
 
 ### Other methods
@@ -151,11 +151,9 @@ unreadable vault or I/O → `storage`; anything else → `deviceOperation`.
   Android as on iOS. Other platforms never call the channel. `canOpenQrImage` is iOS only.
   The QR image is drawn in Dart on Android. Unchanged on iOS.
 - Cake Wallet `lib/core/guardian_recovery/guardian_device_auth.dart`: on Android, the device
-  owner confirms with `local_auth_android` (biometric or screen lock) before Guardians are
-  opened or exported:
-  - `GuardianArchive.read()`: iOS `guardianChannel` `authorize`;
-  - `_download` and `_export` after the protection dialog: iOS native `download`/`stage`;
-  - `prepareCupcake`: iOS `authorize`.
+  owner confirms with `local_auth_android` (biometric or screen lock) before a Guardian is
+  sent to Cupcake (`prepareCupcake`), where iOS calls `authorize`. Opening and exporting
+  Guardians need only Cake's own authentication, on both platforms.
 
   The confirmation is reused for 5 minutes, as on iOS. It ends when the app is paused and on
   a duress wipe. Android may accept a class 2 biometric here. On iOS this check is
@@ -174,10 +172,7 @@ unreadable vault or I/O → `storage`; anything else → `deviceOperation`.
 | Android compile + unit tests | Gradle 9.5.0 wrapper, AGP 9.3.1, `--offline`, `:guardian_transfer:compileDebugJavaWithJavac :guardian_transfer:testDebugUnitTest --rerun-tasks` | BUILD SUCCESSFUL. HpkeVectorsTest 3/3, TransferTest 6/6, OperationsTest 2/2. |
 | Flutter | `flutter test` and `flutter analyze` in this package | 3/3 tests pass. Analyze reports 0 errors and 0 warnings (lint infos only). |
 
-The Gradle run used a scratch settings project that includes this `android/` folder unchanged.
-The shared preview app could not be configured with this package added: a transitive
-`path_provider_android` failed to configure under AGP 9. The failure was in that
-dependency, not in this plugin.
+The Gradle run used a separate settings project that includes this `android/` folder unchanged.
 
 ## What still needs a physical device (Android 12+)
 
@@ -199,10 +194,7 @@ dependency, not in this plugin.
 
 ## Known gaps
 
-- Cupcake pins Cake Wallet as a submodule (`external/cake_wallet`). It gets the Android plugin
-  only after a submodule update (or a local, gitignored `pubspec_overrides.yaml`). Cupcake's
-  Android side of `cupcake-guardian://import/` links now exists in its working tree: a VIEW
-  intent filter, the `cupcake.guardian.links` inbox in `MainActivity.kt` (same limits as the
-  iOS inbox) and the setup resume in `main.dart` on Android too. It compiles but has not run
-  on a device yet.
+- Cupcake receives `cupcake-guardian://import/` links on Android through a VIEW intent filter
+  and the `cupcake.guardian.links` inbox in `MainActivity.kt`, with the limits of the iOS
+  inbox. This was checked on an emulator only, where custody itself is unavailable.
 - QR from a saved image is iOS only.

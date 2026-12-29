@@ -1,6 +1,6 @@
 # Monero multisig in Cake Wallet
 
-**Development preview for disposable test groups.** This implementation has no production approval. The laboratory has earlier demonstrations and design notes. Verify each revision independently before making claims about cryptography, interoperability or device behavior.
+**Development preview for disposable test groups.** This implementation has no production approval. Verify each revision independently before making claims about cryptography, interoperability or device behavior.
 
 ## Where the code lives
 

@@ -222,8 +222,11 @@ tested on a 375 × 667 pt screen at 100% and 130% text size.
   `NSBonjourServices` = `_cake-nearby._tcp`, `_cake-nearby._udp`. In Cake Wallet
   they are in `ios/Runner/InfoBase.plist`. iOS asks for local network
   permission the first time.
-- **Availability:** iOS 17+ with Secure Enclave, like Cupcake custody
-  (`GuardianNearby.available`). Other platforms do not show the actions.
+- **Availability:** the same phones as Cupcake custody
+  (`GuardianNearby.available`): iOS 17+ with Secure Enclave, or Android 12+ with
+  a hardware Keystore. Other platforms do not show the actions. An iPhone and an
+  Android phone only find each other with the same transport on both, see the
+  [transport notes](../packages/cake_nearby/docs/transport-migration.md).
 - **Localization:** the new strings are in the `guardian_transfer` package ARB
   files (English, Spanish, French, German). Cupcake only declares English and
   Polish as supported locales, so it shows the English strings until it adds
@@ -233,4 +236,4 @@ tested on a 375 × 667 pt screen at 100% and 130% text size.
 
 ## 7. Verification
 
-Run the [adapter tests](../packages/cake_nearby/README.md#tests) and the [device checks](community/TESTING.md). Use two separate phones. The demo is from an earlier laboratory build and illustrates the interaction only.
+Run the [adapter tests](../packages/cake_nearby/README.md#tests) and the [device checks](community/TESTING.md). Use two separate phones. The demo is from an earlier build and illustrates the interaction only.
