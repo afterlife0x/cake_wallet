@@ -479,7 +479,21 @@ Future<void> _formatTwo() async {
   ];
   check(ids.toSet().length == 2 && ids.take(3).toSet().length == 1,
       'one ID for each backup');
-  check(RegExp(r'^[0-9a-f]{32}$').hasMatch(ids.first), 'ID format');
+  // Every possible byte, because a random ID can hide a mistake.
+  final shown = [
+    for (var from = 0; from < 256; from += 16)
+      ThresholdRecovery.inspect(reseal(sampleShare(1, 2, 3, '', version: 2)
+            ..setAll(4, [for (var i = 0; i < 16; i++) from + i])))
+          .backupId!,
+  ].join();
+  const digits = '0123456789abcdef';
+  check(
+      shown ==
+          [
+            for (final a in digits.split(''))
+              for (final b in digits.split('')) '$a$b'
+          ].join(),
+      'ID in hexadecimal');
   check(ThresholdRecovery.inspect(sampleShare(1, 2, 3, '')).backupId == null,
       'no ID in format 1');
 
